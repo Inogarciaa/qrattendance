@@ -6,8 +6,8 @@ import CreateEventPage from "../features/events/CreateEventPage";
 import DashboardPage from "../features/dashboard/DashboardPage";
 import ApprovalsPage from "../features/approvals/ApprovalsPage";
 import EventHistoryPage from "../features/events/EventHistoryPage";
-import HelpPage from "../features/help/HelpPage";
 import LoginPage from "../features/auth/LoginPage";
+import SearchOrganizersPage from "../features/organizers/SearchOrganizersPage";
 import ReportsPage from "../features/reports/ReportsPage";
 import SearchStudentsPage from "../features/students/SearchStudentsPage";
 import SettingsPage from "../features/settings/SettingsPage";
@@ -19,6 +19,7 @@ const MAIN_NAV = [
   { label: "History", icon: "hist" },
   { label: "Create Event", icon: "cal" },
   { label: "Students", icon: "usr" },
+  { label: "Organizers", icon: "uc" },
   { label: "Approvals", icon: "uc" },
   { label: "Archive", icon: "arc", superadminOnly: true },
   { label: "Activity", icon: "hist", superadminOnly: true },
@@ -26,7 +27,6 @@ const MAIN_NAV = [
 
 const GENERAL_NAV = [
   { label: "Settings", icon: "set" },
-  { label: "Help", icon: "hlp" },
 ];
 
 export default function App() {
@@ -153,6 +153,7 @@ export default function App() {
     History: <EventHistoryPage onNavigate={navigate} />,
     "Create Event": <CreateEventPage toast={setToastMessage} />,
     Students: <SearchStudentsPage user={user} toast={setToastMessage} />,
+    Organizers: <SearchOrganizersPage toast={setToastMessage} />,
     Approvals: <ApprovalsPage />,
     Archive: <ArchivePage toast={setToastMessage} />,
     Activity: <ActivityPage />,
@@ -169,7 +170,6 @@ export default function App() {
         toast={setToastMessage}
       />
     ),
-    Help: <HelpPage />,
   };
 
   return (
