@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Icon from "../components/ui/Icon";
+import Avatar from "../components/ui/Avatar";
 import ArchivePage from "../features/archive/ArchivePage";
 import ActivityPage from "../features/activity/ActivityPage";
 import CreateEventPage from "../features/events/CreateEventPage";
@@ -11,6 +12,7 @@ import SearchOrganizersPage from "../features/organizers/SearchOrganizersPage";
 import ReportsPage from "../features/reports/ReportsPage";
 import SearchStudentsPage from "../features/students/SearchStudentsPage";
 import SettingsPage from "../features/settings/SettingsPage";
+import HelpPage from "../features/help/HelpPage";
 import { clearSession, fetchMe, loadSession } from "../lib/api";
 
 const MAIN_NAV = [
@@ -20,13 +22,14 @@ const MAIN_NAV = [
   { label: "Create Event", icon: "cal" },
   { label: "Students", icon: "usr" },
   { label: "Organizers", icon: "uc" },
-  { label: "Approvals", icon: "uc" },
+  { label: "Approvals", icon: "chk" },
   { label: "Archive", icon: "arc", superadminOnly: true },
-  { label: "Activity", icon: "hist", superadminOnly: true },
+  { label: "Activity", icon: "mon", superadminOnly: true },
 ];
 
 const GENERAL_NAV = [
   { label: "Settings", icon: "set" },
+  { label: "Help", icon: "hlp" },
 ];
 
 export default function App() {
@@ -170,6 +173,7 @@ export default function App() {
         toast={setToastMessage}
       />
     ),
+    Help: <HelpPage />,
   };
 
   return (
@@ -224,6 +228,7 @@ export default function App() {
             <Icon name="mnu" />
           </button>
           <div className="me">
+            <Avatar size="sm" />
             <span className="role-pill">{user.role}</span>
           </div>
         </header>
