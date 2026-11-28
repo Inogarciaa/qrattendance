@@ -21,7 +21,7 @@ import { CountdownRing } from "../../components/CountdownRing";
 import { useApp } from "../../context/AppContext";
 import { useQrToken } from "../../hooks/useQrToken";
 import { formatClock, formatDateTime } from "../../lib/format";
-import { colors, fonts, radius, spacing } from "../../theme/tokens";
+import { colors, fonts, radius, shadow, spacing } from "../../theme/tokens";
 
 export default function StudentQrScreen() {
   const { user } = useApp();
@@ -38,9 +38,6 @@ export default function StudentQrScreen() {
   const startedRef = useRef(false);
   const hasCode = Boolean(token);
 
-  // A fresh code the first time the student opens this tab. Once it expires the
-  // screen stays on "Generate again" until the student taps it - even after
-  // switching tabs and coming back.
   useFocusEffect(
     useCallback(() => {
       if (!startedRef.current) {
@@ -78,7 +75,7 @@ export default function StudentQrScreen() {
           if (mounted) previousBrightness.current = current;
           await Brightness.setBrightnessAsync(1);
         } catch {
-          // Brightness is a nice-to-have; ignore unsupported devices.
+          // Ignore unsupported devices
         }
       };
 
@@ -95,7 +92,7 @@ export default function StudentQrScreen() {
               await Brightness.setBrightnessAsync(previousBrightness.current);
             }
           } catch {
-            // Ignore restore failures.
+            // Ignore failures
           }
         };
         restore();
@@ -129,71 +126,77 @@ export default function StudentQrScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.hero, { paddingTop: insets.top + 16 }]}>
-        <View style={styles.heroText}>
-          <Text style={styles.name} numberOfLines={1}>
-            {user?.name}
-          </Text>
-          <Text style={styles.meta} numberOfLines={1}>
-            {user?.schoolId}
-            {user?.programCode ? ` · ${user.programCode}` : ""}
-            {user?.yearLevel ? ` · Year ${user.yearLevel}` : ""}
-          </Text>
-        </View>
-        <Avatar name={user?.name} uri={user?.photoUrl} size={44} tone="dark" />
-      </View>
-
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 28 }]}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 90 }]}
         showsVerticalScrollIndicator={false}
       >
+        {/* Figma Hero Rounded Card */}
+        <View style={styles.heroBanner}>
+          <View style={styles.heroText}>
+            <Text style={styles.heroGreeting}>Welcome Back</Text>
+            <Text style={styles.heroName} numberOfLines={1}>
+              {user?.name || "Student"}
+            </Text>
+            <Text style={styles.heroMeta} numberOfLines={1}>
+              {user?.schoolId}
+              {user?.programCode ? ` · ${user.programCode}` : ""}
+            </Text>
+          </View>
+          <View style={styles.heroAvatarWrap}>
+            <Avatar name={user?.name} uri={user?.photoUrl} size={46} tone="dark" />
+          </View>
+        </View>
+
+        {/* QR Code Presentation Card */}
         <Card style={styles.qrCard}>
           {hasCode ? (
             <>
               <View style={styles.qrWrap}>
                 <QRCode
                   value={buildStudentQrPayload(token)}
-                  size={212}
-                  color={colors.navy}
+                  size={200}
+                  color={colors.text}
                   backgroundColor={colors.white}
-                  quietZone={6}
+                  quietZone={4}
                 />
               </View>
 
-              <View style={styles.timerRow}>
+              {/* Linear Progress Bar */}
+              <View style={styles.timerWrap}>
                 <CountdownRing progress={progress} seconds={secondsLeft} />
-                <Text style={styles.timerTitle}>
-                  {secondsLeft <= 5
-                    ? `Code expires in ${secondsLeft}s`
-                    : `Expires in ${secondsLeft}s`}
-                </Text>
-                <Pressable
-                  onPress={generate}
-                  hitSlop={10}
-                  disabled={loading}
-                  accessibilityLabel="Generate a new QR code"
-                  style={({ pressed }) => [styles.refresh, pressed && { opacity: 0.6 }]}
-                >
-                  <Ionicons name="refresh" size={18} color={colors.brand} />
-                </Pressable>
+                <View style={styles.timerTextRow}>
+                  <Text style={styles.timerTitle}>
+                    {secondsLeft <= 5
+                      ? `Expiring in ${secondsLeft}s`
+                      : `Expires in ${secondsLeft}s`}
+                  </Text>
+                  <Pressable
+                    onPress={generate}
+                    hitSlop={10}
+                    disabled={loading}
+                    accessibilityLabel="Refresh QR Code"
+                    style={({ pressed }) => [styles.refresh, pressed && { opacity: 0.6 }]}
+                  >
+                    <Ionicons name="refresh" size={16} color={colors.brand} />
+                  </Pressable>
+                </View>
               </View>
 
               <Text style={styles.hint}>
-                This is your personal code. The scanner records the event the organizer
-                selected.
+                Point this code toward the scanner to record your attendance.
               </Text>
             </>
           ) : (
             <View style={styles.generator}>
               <View style={styles.generatorFrame}>
-                <Ionicons name="qr-code-outline" size={52} color={colors.brand} />
+                <Ionicons name="qr-code-outline" size={56} color={colors.brand} />
               </View>
               <Text style={styles.generatorText}>
                 {error
                   ? error
                   : expired
-                    ? "Code expired."
-                    : `Codes are valid for ${windowSeconds} seconds.`}
+                    ? "Your code expired."
+                    : `Codes rotate every ${windowSeconds} seconds for security.`}
               </Text>
               <Button
                 label={loading ? "Generating…" : expired ? "Generate again" : "Generate QR"}
@@ -205,10 +208,11 @@ export default function StudentQrScreen() {
           )}
         </Card>
 
+        {/* Gatekeeper Access */}
         {grants.length > 0 && (
           <>
             <View style={styles.sectionRow}>
-              <Text style={styles.sectionTitle}>Your gatekeeper access</Text>
+              <Text style={styles.sectionTitle}>Gatekeeper access</Text>
               <Text style={styles.sectionCount}>{grants.length}</Text>
             </View>
 
@@ -216,19 +220,14 @@ export default function StudentQrScreen() {
               <Card key={grant.id} style={styles.grantCard}>
                 <View style={styles.grantHead}>
                   <View style={styles.grantIcon}>
-                    <Ionicons
-                      name="shield-checkmark"
-                      size={18}
-                      color={colors.brand}
-                    />
+                    <Ionicons name="shield-checkmark" size={18} color={colors.brand} />
                   </View>
                   <View style={styles.grantBody}>
                     <Text style={styles.grantTitle} numberOfLines={1}>
                       {grant.title}
                     </Text>
                     <Text style={styles.grantMeta} numberOfLines={1}>
-                      {grant.venue} · until{" "}
-                      {formatDateTime(grant.grantExpiresAt)}
+                      {grant.venue} · until {formatDateTime(grant.grantExpiresAt)}
                     </Text>
                   </View>
                 </View>
@@ -244,8 +243,9 @@ export default function StudentQrScreen() {
           </>
         )}
 
+        {/* Live Events Section */}
         <View style={styles.sectionRow}>
-          <Text style={styles.sectionTitle}>Live now</Text>
+          <Text style={styles.sectionTitle}>Live Events</Text>
           <Text style={styles.sectionCount}>{liveEvents.length}</Text>
         </View>
 
@@ -257,9 +257,9 @@ export default function StudentQrScreen() {
 
         {liveEvents.length === 0 ? (
           <Card style={styles.emptyCard}>
-            <Ionicons name="calendar-clear-outline" size={20} color={colors.muted} />
+            <Ionicons name="calendar-outline" size={20} color={colors.muted} />
             <Text style={styles.emptyText}>
-              {eventsError || "No events are open for scanning right now."}
+              {eventsError || "No events are open for check-in right now."}
             </Text>
           </Card>
         ) : (
@@ -314,111 +314,127 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bg,
   },
-  hero: {
+  content: {
+    paddingHorizontal: spacing.lg,
+  },
+  heroBanner: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    backgroundColor: colors.navy,
-    paddingHorizontal: spacing.xl,
-    paddingBottom: 32,
+    justifyContent: "space-between",
+    backgroundColor: colors.headerBlue,
+    borderRadius: radius.xl,
+    paddingVertical: 18,
+    paddingHorizontal: 20,
+    marginBottom: 16,
+    ...shadow.card,
   },
   heroText: {
     flex: 1,
   },
-  name: {
-    fontFamily: fonts.bold,
-    fontSize: 22,
-    letterSpacing: -0.6,
-    color: colors.white,
-  },
-  meta: {
+  heroGreeting: {
     fontFamily: fonts.medium,
-    fontSize: 12,
-    color: "rgba(255,255,255,0.55)",
-    marginTop: 3,
+    fontSize: 11.5,
+    color: "rgba(255, 255, 255, 0.75)",
+    textTransform: "uppercase",
+    letterSpacing: 0.6,
   },
-  content: {
-    padding: spacing.xl,
-    paddingTop: 0,
+  heroName: {
+    fontFamily: fonts.bold,
+    fontSize: 18,
+    color: colors.white,
+    marginTop: 2,
+  },
+  heroMeta: {
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    color: "rgba(255, 255, 255, 0.7)",
+    marginTop: 2,
+  },
+  heroAvatarWrap: {
+    padding: 3,
+    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    borderRadius: radius.pill,
   },
   qrCard: {
-    marginTop: -20,
-    padding: 20,
+    padding: 24,
     alignItems: "center",
+    borderRadius: radius.xxl,
   },
   qrWrap: {
-    padding: 14,
+    padding: 12,
     borderRadius: radius.lg,
     backgroundColor: colors.white,
   },
-  generator: {
-    alignItems: "center",
-    alignSelf: "stretch",
-    paddingVertical: 8,
+  timerWrap: {
+    width: "100%",
+    marginTop: 18,
   },
-  generatorFrame: {
-    width: 212,
-    height: 212,
-    borderRadius: radius.lg,
-    backgroundColor: colors.tint,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  generatorText: {
-    fontFamily: fonts.medium,
-    fontSize: 12.5,
-    lineHeight: 18,
-    color: colors.muted,
-    textAlign: "center",
-    marginTop: 16,
-    paddingHorizontal: 10,
-  },
-  generatorButton: {
-    alignSelf: "stretch",
-    marginTop: 16,
-  },
-  timerRow: {
+  timerTextRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    marginTop: 18,
-    alignSelf: "stretch",
+    justifyContent: "space-between",
+    marginTop: 8,
   },
   timerTitle: {
-    flex: 1,
     fontFamily: fonts.medium,
-    fontSize: 13,
-    color: colors.text,
+    fontSize: 12.5,
+    color: colors.muted,
+  },
+  refresh: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    backgroundColor: colors.brandSoft,
+    alignItems: "center",
+    justifyContent: "center",
   },
   hint: {
     alignSelf: "stretch",
     fontFamily: fonts.regular,
-    fontSize: 11.5,
+    fontSize: 12,
     lineHeight: 17,
     color: colors.muted,
     textAlign: "center",
     marginTop: 14,
     paddingHorizontal: 8,
   },
-  refresh: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: colors.tint,
+  generator: {
+    alignItems: "center",
+    alignSelf: "stretch",
+    paddingVertical: 12,
+  },
+  generatorFrame: {
+    width: 190,
+    height: 190,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surfaceSubtle,
     alignItems: "center",
     justifyContent: "center",
+  },
+  generatorText: {
+    fontFamily: fonts.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.muted,
+    textAlign: "center",
+    marginTop: 16,
+    paddingHorizontal: 12,
+  },
+  generatorButton: {
+    alignSelf: "stretch",
+    marginTop: 18,
   },
   sectionRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 26,
+    marginTop: 22,
     marginBottom: 10,
     paddingHorizontal: 2,
   },
   sectionTitle: {
-    fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontFamily: fonts.bold,
+    fontSize: 14.5,
     color: colors.text,
   },
   sectionCount: {
@@ -429,13 +445,13 @@ const styles = StyleSheet.create({
   emptyCard: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    paddingVertical: 18,
+    gap: 12,
+    paddingVertical: 16,
   },
   emptyText: {
     flex: 1,
     fontFamily: fonts.medium,
-    fontSize: 12,
+    fontSize: 12.5,
     lineHeight: 18,
     color: colors.muted,
   },
@@ -450,45 +466,43 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   liveAccent: {
-    width: 3,
+    width: 4,
     alignSelf: "stretch",
-    backgroundColor: colors.green,
-    borderTopRightRadius: 3,
-    borderBottomRightRadius: 3,
+    backgroundColor: colors.brand,
+    borderTopRightRadius: 4,
+    borderBottomRightRadius: 4,
   },
   liveBody: {
     flex: 1,
   },
   liveTitle: {
     fontFamily: fonts.semibold,
-    fontSize: 13.5,
+    fontSize: 14,
     color: colors.text,
   },
   liveMeta: {
     fontFamily: fonts.medium,
-    fontSize: 11.5,
+    fontSize: 12,
     color: colors.muted,
     marginTop: 2,
   },
   liveNote: {
     fontFamily: fonts.medium,
-    fontSize: 11.5,
-    color: colors.green,
-    marginTop: 6,
+    fontSize: 12,
+    color: colors.brand,
+    marginTop: 4,
   },
   liveAction: {
     fontFamily: fonts.semibold,
-    fontSize: 11.5,
+    fontSize: 12,
     color: colors.brand,
-    marginTop: 6,
+    marginTop: 4,
   },
   requestError: {
     fontFamily: fonts.medium,
-    fontSize: 11.5,
-    lineHeight: 17,
+    fontSize: 12,
     color: colors.red,
     marginBottom: 8,
-    paddingHorizontal: 2,
   },
   grantCard: {
     marginBottom: 10,
@@ -499,10 +513,10 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   grantIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: colors.tint,
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    backgroundColor: colors.brandSoft,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -511,16 +525,16 @@ const styles = StyleSheet.create({
   },
   grantTitle: {
     fontFamily: fonts.semibold,
-    fontSize: 13.5,
+    fontSize: 14,
     color: colors.text,
   },
   grantMeta: {
     fontFamily: fonts.medium,
-    fontSize: 11.5,
+    fontSize: 12,
     color: colors.muted,
     marginTop: 2,
   },
   grantButton: {
-    marginTop: 14,
+    marginTop: 12,
   },
 });

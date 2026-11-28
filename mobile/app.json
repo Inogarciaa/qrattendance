@@ -31,7 +31,26 @@
       ]
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": {
+        "template": "./web/template.html"
+      },
+      "manifest": {
+        "name": "Scanly",
+        "short_name": "Scanly",
+        "start_url": "/",
+        "display": "standalone",
+        "background_color": "#0f172a",
+        "theme_color": "#0f172a",
+        "icons": [
+          {
+            "src": "./assets/icon.png",
+            "sizes": ["192x192", "512x512"],
+            "type": "image/png",
+            "purpose": "any maskable"
+          }
+        ]
+      }
     },
     "plugins": [
       "expo-router",

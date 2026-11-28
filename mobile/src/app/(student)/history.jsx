@@ -18,7 +18,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { StatusBadge } from "../../components/StatusBadge";
 import { dayParts } from "../../lib/format";
-import { colors, fonts, radius, spacing } from "../../theme/tokens";
+import { colors, fonts, radius, shadow, spacing } from "../../theme/tokens";
 
 const FILTERS = [
   { id: "all", label: "All" },
@@ -91,23 +91,27 @@ export default function StudentHistoryScreen() {
     <View style={styles.screen}>
       <ScreenHeader title="History" />
 
-      <View style={styles.summary}>
-        <View style={styles.summaryItem}>
-          <Text style={[styles.summaryValue, { color: colors.green }]}>{counts.present}</Text>
-          <Text style={styles.summaryLabel}>Present</Text>
-        </View>
-        <View style={styles.summaryDivider} />
-        <View style={styles.summaryItem}>
-          <Text style={[styles.summaryValue, { color: colors.amber }]}>{counts.late}</Text>
-          <Text style={styles.summaryLabel}>Late</Text>
-        </View>
-        <View style={styles.summaryDivider} />
-        <View style={styles.summaryItem}>
-          <Text style={styles.summaryValue}>{records.length}</Text>
-          <Text style={styles.summaryLabel}>Total</Text>
+      {/* Stats Summary Bar Card */}
+      <View style={styles.summaryWrap}>
+        <View style={styles.summaryCard}>
+          <View style={styles.summaryItem}>
+            <Text style={[styles.summaryValue, { color: colors.green }]}>{counts.present}</Text>
+            <Text style={styles.summaryLabel}>Present</Text>
+          </View>
+          <View style={styles.summaryDivider} />
+          <View style={styles.summaryItem}>
+            <Text style={[styles.summaryValue, { color: colors.amber }]}>{counts.late}</Text>
+            <Text style={styles.summaryLabel}>Late</Text>
+          </View>
+          <View style={styles.summaryDivider} />
+          <View style={styles.summaryItem}>
+            <Text style={styles.summaryValue}>{records.length}</Text>
+            <Text style={styles.summaryLabel}>Total</Text>
+          </View>
         </View>
       </View>
 
+      {/* Pill Filter Chips */}
       <View style={styles.filters}>
         {FILTERS.map((item) => {
           const active = filter === item.id;
@@ -142,7 +146,7 @@ export default function StudentHistoryScreen() {
           keyExtractor={(item) => item.id}
           contentContainerStyle={[
             styles.list,
-            { paddingBottom: insets.bottom + 28 },
+            { paddingBottom: insets.bottom + 90 },
             filtered.length === 0 && styles.listEmpty,
           ]}
           refreshControl={
@@ -208,12 +212,20 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bg,
   },
-  summary: {
+  summaryWrap: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: 12,
+  },
+  summaryCard: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: colors.surface,
+    borderRadius: radius.xl,
     paddingVertical: 14,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    ...shadow.card,
   },
   summaryItem: {
     flex: 1,
@@ -229,21 +241,21 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
     fontSize: 11,
     color: colors.muted,
-    marginTop: 1,
+    marginTop: 2,
   },
   summaryDivider: {
     width: 1,
-    height: 26,
+    height: 24,
     backgroundColor: colors.border,
   },
   filters: {
     flexDirection: "row",
     gap: 8,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     paddingTop: 14,
   },
   chip: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingVertical: 7,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
@@ -251,8 +263,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   chipActive: {
-    backgroundColor: colors.navy,
-    borderColor: colors.navy,
+    backgroundColor: colors.brand,
+    borderColor: colors.brand,
   },
   chipText: {
     fontFamily: fonts.medium,
@@ -261,12 +273,13 @@ const styles = StyleSheet.create({
   },
   chipTextActive: {
     color: colors.white,
+    fontFamily: fonts.semibold,
   },
   loading: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
   },
   errorText: {
     fontFamily: fonts.medium,
@@ -280,7 +293,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 9,
     borderRadius: radius.pill,
-    backgroundColor: colors.tint,
+    backgroundColor: colors.brandSoft,
   },
   retryText: {
     fontFamily: fonts.semibold,
@@ -288,7 +301,7 @@ const styles = StyleSheet.create({
     color: colors.brand,
   },
   list: {
-    padding: spacing.xl,
+    padding: spacing.lg,
     paddingTop: 14,
   },
   listEmpty: {
@@ -300,12 +313,13 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 14,
     marginBottom: 10,
+    borderRadius: radius.lg,
   },
   dateBlock: {
     width: 46,
     height: 50,
-    borderRadius: radius.sm,
-    backgroundColor: colors.tint,
+    borderRadius: radius.md,
+    backgroundColor: colors.brandSoft,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -1,6 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import * as Haptics from "expo-haptics";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -28,6 +27,7 @@ import { ScreenHeader } from "../../components/ScreenHeader";
 import { DotStat } from "../../components/Stat";
 import { StatusBadge } from "../../components/StatusBadge";
 import { formatTimestamp } from "../../lib/format";
+import * as haptics from "../../lib/haptics";
 import { colors, fonts, radius, spacing } from "../../theme/tokens";
 
 /**
@@ -103,9 +103,9 @@ export default function OrganizerScanScreen({ tempAccess = false }) {
   const activeId = manualId ?? (paramId && paramId !== dismissedParam ? paramId : null);
   const event = activeId ? events.find((item) => item.id === activeId) || null : null;
 
-  const showError = useCallback((message) => {
+  const showError = useCallback(async (message) => {
     setScanError(message);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+    await haptics.notification("error");
     if (errorTimer.current) clearTimeout(errorTimer.current);
     errorTimer.current = setTimeout(() => setScanError(""), 4500);
   }, []);
@@ -139,7 +139,7 @@ export default function OrganizerScanScreen({ tempAccess = false }) {
 
     scanLock.current = true;
     setPhase("loading");
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    await haptics.impact("medium");
 
     try {
       const preview = await previewScan({ eventId: event.id, token });
@@ -175,7 +175,7 @@ export default function OrganizerScanScreen({ tempAccess = false }) {
         status: result.attendance.status,
         time: formatTimestamp(result.attendance.scanned_at),
       }));
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      await haptics.notification("success");
       setPhase("success");
 
       const detail = await getEvent(event.id);
@@ -204,7 +204,7 @@ export default function OrganizerScanScreen({ tempAccess = false }) {
             : current.time,
         }));
         setPhase("verifying");
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+        await haptics.notification("error");
       } else {
         showError(err?.message || "Could not save that check-in.");
         resetScanner();

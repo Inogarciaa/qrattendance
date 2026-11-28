@@ -28,7 +28,6 @@ const PROFILE_SETTINGS = [
   { id: "about", label: "About Scanly", icon: "information-circle-outline", detail: "v1.0.0" },
 ];
 
-// The picker returns JPEG data whenever `base64` is on.
 const PICKER_OPTIONS = {
   mediaTypes: ["images"],
   allowsEditing: true,
@@ -188,7 +187,7 @@ export function ProfileScreen() {
       </ScreenHeader>
 
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 90 }]}
         showsVerticalScrollIndicator={false}
       >
         {notice ? (
@@ -197,7 +196,7 @@ export function ProfileScreen() {
             style={styles.notice}
             accessibilityRole="alert"
           >
-            <Ionicons name="information-circle" size={16} color={colors.brandDark} />
+            <Ionicons name="information-circle" size={16} color={colors.brand} />
             <Text style={styles.noticeText}>{notice}</Text>
           </Pressable>
         ) : null}
@@ -414,7 +413,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     backgroundColor: colors.brand,
     borderWidth: 2,
-    borderColor: colors.navy,
+    borderColor: colors.headerBlue,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -432,7 +431,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
     alignSelf: "flex-start",
-    backgroundColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(255,255,255,0.18)",
     borderRadius: radius.pill,
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -446,7 +445,7 @@ const styles = StyleSheet.create({
   schoolId: {
     fontFamily: fonts.medium,
     fontSize: 12,
-    color: "rgba(255,255,255,0.55)",
+    color: "rgba(255,255,255,0.7)",
     marginTop: 5,
   },
   content: {
@@ -457,7 +456,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: colors.tint,
+    backgroundColor: colors.brandSoft,
     borderRadius: radius.md,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -468,7 +467,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
     fontSize: 12,
     lineHeight: 17,
-    color: colors.brandDark,
+    color: colors.brand,
   },
   statsCard: {
     flexDirection: "row",
@@ -477,6 +476,7 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 16,
     marginTop: -26,
+    borderRadius: radius.xl,
   },
   statBlock: {
     flex: 1,
@@ -510,6 +510,7 @@ const styles = StyleSheet.create({
   },
   listCard: {
     overflow: "hidden",
+    borderRadius: radius.lg,
   },
   row: {
     flexDirection: "row",
@@ -520,13 +521,13 @@ const styles = StyleSheet.create({
   },
   rowBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: colors.borderLight,
   },
   rowIcon: {
     width: 28,
     height: 28,
-    borderRadius: 9,
-    backgroundColor: colors.tint,
+    borderRadius: radius.pill,
+    backgroundColor: colors.brandSoft,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -558,8 +559,8 @@ const styles = StyleSheet.create({
   },
   sheetCard: {
     backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
+    borderTopLeftRadius: radius.xxl,
+    borderTopRightRadius: radius.xxl,
     paddingTop: spacing.md,
     paddingHorizontal: spacing.lg,
     ...shadow.floating,
@@ -593,7 +594,7 @@ const styles = StyleSheet.create({
   },
   sheetRowBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: colors.borderLight,
   },
   sheetLabel: {
     fontFamily: fonts.medium,

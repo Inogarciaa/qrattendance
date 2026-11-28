@@ -11,8 +11,8 @@ const VARIANTS = {
     icon: colors.white,
   },
   navy: {
-    backgroundColor: colors.navy,
-    borderColor: colors.navy,
+    backgroundColor: colors.headerBlue,
+    borderColor: colors.headerBlue,
     label: colors.white,
     icon: colors.white,
   },
@@ -23,10 +23,10 @@ const VARIANTS = {
     icon: colors.brand,
   },
   soft: {
-    backgroundColor: colors.tint,
-    borderColor: colors.tint,
-    label: colors.brandDark,
-    icon: colors.brandDark,
+    backgroundColor: colors.brandSoft,
+    borderColor: colors.brandSoft,
+    label: colors.brand,
+    icon: colors.brand,
   },
   ghost: {
     backgroundColor: "transparent",
@@ -42,7 +42,7 @@ const VARIANTS = {
   },
 };
 
-const HEIGHTS = { lg: 52, md: 44, sm: 36 };
+const HEIGHTS = { lg: 50, md: 42, sm: 34 };
 
 export function Button({
   label,
@@ -103,15 +103,15 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     borderWidth: 1,
-    paddingHorizontal: 20,
+    paddingHorizontal: 22,
     alignItems: "center",
     justifyContent: "center",
   },
   smallPadding: {
     paddingHorizontal: 14,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
   },
   content: {
     flexDirection: "row",
@@ -124,10 +124,10 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
   },
   pressed: {
-    opacity: 0.86,
+    opacity: 0.88,
     transform: [{ scale: 0.99 }],
   },
   disabled: {
-    opacity: 0.55,
+    opacity: 0.5,
   },
 });

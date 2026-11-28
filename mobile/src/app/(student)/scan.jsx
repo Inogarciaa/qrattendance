@@ -1,6 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import * as Haptics from "expo-haptics";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -20,6 +19,7 @@ import { Button } from "../../components/Button";
 import { StatusBadge } from "../../components/StatusBadge";
 import { formatTimestamp } from "../../lib/format";
 import { captureLocationFix, LOCATION_ERROR_MESSAGES } from "../../lib/location";
+import * as haptics from "../../lib/haptics";
 import { colors, fonts, radius, spacing } from "../../theme/tokens";
 
 export default function StudentScanScreen() {
@@ -82,9 +82,9 @@ export default function StudentScanScreen() {
     }, [])
   );
 
-  const showNotice = (message) => {
+  const showNotice = async (message) => {
     setNotice(message);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+    await haptics.notification("warning");
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
     noticeTimer.current = setTimeout(() => setNotice(""), 4000);
   };
@@ -104,7 +104,7 @@ export default function StudentScanScreen() {
 
     scanLock.current = true;
     setBusy(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    await haptics.impact("medium");
 
     // Ask for the event details and a location fix at the same time so the
     // GPS wait does not add to the round trip. A failed fix is not fatal.
@@ -119,7 +119,7 @@ export default function StudentScanScreen() {
         token: parsed.token,
         location: fix.error ? null : fix,
       });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      await haptics.notification("success");
 
       const flagged = response.location?.applied && response.location.verified === false;
       setResult({
@@ -137,7 +137,7 @@ export default function StudentScanScreen() {
       const notLive = err?.status === 409 && !duplicate;
       const outside = err?.payload?.code === "out_of_area" || err?.code === "out_of_area";
 
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      await haptics.notification("error");
       setResult({
         kind: duplicate ? "duplicate" : outside ? "outside" : notLive ? "closed" : "error",
         title: duplicate

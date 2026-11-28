@@ -3,105 +3,152 @@ import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { colors, fonts, spacing } from "../theme/tokens";
+import { colors, fonts, radius, spacing } from "../theme/tokens";
 
 export function ScreenHeader({
   title,
   subtitle,
+  canGoBack = false,
+  onBack,
   right,
-  showBack = false,
+  tone = "surface",
   children,
-  tone = "navy",
 }) {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
-  const light = tone === "navy";
+  const insets = useSafeAreaInsets();
+  const isDark = tone === "navy";
+
+  const handleBack = () => {
+    if (onBack) return onBack();
+    if (router.canGoBack()) router.back();
+  };
 
   return (
     <View
       style={[
-        styles.header,
-        {
-          paddingTop: insets.top + 8,
-          backgroundColor: light ? colors.navy : colors.surface,
-          borderBottomColor: light ? "rgba(255,255,255,0.06)" : colors.border,
-        },
+        styles.wrap,
+        isDark ? styles.wrapNavy : styles.wrapSurface,
+        { paddingTop: insets.top + spacing.sm },
       ]}
     >
       <View style={styles.topRow}>
-        <View style={styles.titleRow}>
-          {showBack ? (
-            <Pressable
-              onPress={() => router.back()}
-              hitSlop={10}
-              style={[styles.back, !light && { backgroundColor: colors.bg }]}
+        {canGoBack ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            onPress={handleBack}
+            hitSlop={10}
+            style={({ pressed }) => [
+              styles.back,
+              isDark ? styles.backNavy : styles.backSurface,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Ionicons
+              name="chevron-back"
+              size={18}
+              color={isDark ? colors.white : colors.text}
+            />
+          </Pressable>
+        ) : null}
+
+        <View style={styles.titleArea}>
+          <Text
+            style={[styles.title, isDark ? styles.titleNavy : styles.titleSurface]}
+            numberOfLines={1}
+          >
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text
+              style={[
+                styles.subtitle,
+                isDark ? styles.subtitleNavy : styles.subtitleSurface,
+              ]}
+              numberOfLines={1}
             >
-              <Ionicons name="chevron-back" size={20} color={light ? colors.white : colors.text} />
-            </Pressable>
+              {subtitle}
+            </Text>
           ) : null}
-          <View style={styles.titleBlock}>
-            {title ? (
-              <Text style={[styles.title, { color: light ? colors.white : colors.text }]} numberOfLines={1}>
-                {title}
-              </Text>
-            ) : null}
-            {subtitle ? (
-              <Text
-                style={[
-                  styles.subtitle,
-                  { color: light ? "rgba(255,255,255,0.66)" : colors.muted },
-                ]}
-                numberOfLines={1}
-              >
-                {subtitle}
-              </Text>
-            ) : null}
-          </View>
         </View>
-        {right ? <View>{right}</View> : null}
+
+        {right ? <View style={styles.right}>{right}</View> : <View style={styles.spacer} />}
       </View>
-      {children}
+
+      {children ? <View style={styles.children}>{children}</View> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    paddingHorizontal: spacing.xl,
-    paddingBottom: 18,
+  wrap: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
+  },
+  wrapNavy: {
+    backgroundColor: colors.headerBlue,
+  },
+  wrapSurface: {
+    backgroundColor: colors.surface,
     borderBottomWidth: 1,
+    borderBottomColor: colors.borderLight,
   },
   topRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    flex: 1,
-  },
-  titleBlock: {
-    flex: 1,
-  },
-  title: {
-    fontFamily: fonts.bold,
-    fontSize: 21,
-    letterSpacing: -0.5,
-  },
-  subtitle: {
-    fontFamily: fonts.medium,
-    fontSize: 12.5,
-    marginTop: 2,
+    gap: spacing.sm,
+    minHeight: 40,
   },
   back: {
     width: 36,
     height: 36,
-    borderRadius: 12,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.1)",
+  },
+  backNavy: {
+    backgroundColor: "rgba(255, 255, 255, 0.15)",
+  },
+  backSurface: {
+    backgroundColor: colors.surfaceSubtle,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  titleArea: {
+    flex: 1,
+  },
+  title: {
+    fontFamily: fonts.bold,
+    fontSize: 20,
+    letterSpacing: -0.4,
+  },
+  titleNavy: {
+    color: colors.white,
+  },
+  titleSurface: {
+    color: colors.text,
+  },
+  subtitle: {
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  subtitleNavy: {
+    color: "rgba(255, 255, 255, 0.75)",
+  },
+  subtitleSurface: {
+    color: colors.muted,
+  },
+  right: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  spacer: {
+    width: 4,
+  },
+  children: {
+    marginTop: spacing.sm,
   },
 });

@@ -1,53 +1,36 @@
-import { StyleSheet, Text, View } from "react-native";
-import Svg, { Circle } from "react-native-svg";
+import { StyleSheet, View } from "react-native";
 
-import { colors, fonts } from "../theme/tokens";
+import { colors, radius } from "../theme/tokens";
 
-export function CountdownRing({ progress = 1, seconds = 0, size = 50, stroke = 4 }) {
-  const radiusValue = (size - stroke) / 2;
-  const circumference = 2 * Math.PI * radiusValue;
-  const clamped = Math.max(0, Math.min(1, progress));
+export function CountdownRing({ progress = 1, seconds }) {
+  // Figma design uses a horizontal linear progress bar / indicator
+  const clamped = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
 
   return (
-    <View style={{ width: size, height: size }}>
-      <Svg width={size} height={size}>
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radiusValue}
-          stroke={colors.border}
-          strokeWidth={stroke}
-          fill="none"
-        />
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radiusValue}
-          stroke={seconds <= 5 ? colors.amber : colors.brand}
-          strokeWidth={stroke}
-          fill="none"
-          strokeLinecap="round"
-          strokeDasharray={`${circumference} ${circumference}`}
-          strokeDashoffset={circumference * (1 - clamped)}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
-      </Svg>
-      <View style={styles.center}>
-        <Text style={styles.text}>{seconds}</Text>
+    <View style={styles.container}>
+      <View style={styles.track}>
+        <View style={[styles.fill, { width: `${clamped * 100}%` }]} />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  center: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: "center",
+  container: {
+    height: 6,
+    width: "100%",
     justifyContent: "center",
   },
-  text: {
-    fontFamily: fonts.semibold,
-    fontSize: 13,
-    color: colors.text,
+  track: {
+    height: 6,
+    width: "100%",
+    backgroundColor: colors.surfaceSubtle,
+    borderRadius: radius.pill,
+    overflow: "hidden",
+  },
+  fill: {
+    height: "100%",
+    backgroundColor: colors.brand,
+    borderRadius: radius.pill,
   },
 });

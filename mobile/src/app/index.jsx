@@ -23,7 +23,7 @@ import { useApp } from "../context/AppContext";
 import { birthdateError, maskSchoolId, schoolIdError } from "../lib/inputMasks";
 import { homeRouteFor } from "../lib/routes";
 import { supabaseConfigured } from "../lib/supabase";
-import { colors, fonts, radius, spacing } from "../theme/tokens";
+import { colors, fonts, radius, shadow, spacing } from "../theme/tokens";
 
 export default function LoginScreen() {
   const {
@@ -103,7 +103,6 @@ export default function LoginScreen() {
     try {
       await setIntendedRole(role);
       const account = await signInWithGoogle();
-      // On web the browser leaves for Google and the session resumes on return.
       if (!account) return;
 
       if (account.status === "ready" && account.user) {
@@ -129,39 +128,20 @@ export default function LoginScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={[styles.top, { paddingTop: insets.top + 40 }]}>
+          {/* Blue Hero Header with Logo */}
+          <View style={[styles.top, { paddingTop: insets.top + 32 }]}>
             <LogoMark size={44} />
             <Text style={styles.brand}>Scanly</Text>
           </View>
 
+          {/* Floating White Sheet with Rounded Corners */}
           <View style={[styles.sheet, { paddingBottom: insets.bottom + 32 }]}>
             <Text style={styles.title}>Sign in</Text>
             <Text style={styles.subtitle}>
               Use your school ID, or continue with the Google account you signed up with.
             </Text>
 
-            {supabaseConfigured ? (
-              <>
-                <Button
-                  label="Continue with Google"
-                  icon="logo-google"
-                  variant="secondary"
-                  onPress={() => handleGoogle(null)}
-                  loading={googlePending}
-                  style={styles.google}
-                />
-                <Text style={styles.googleHint}>
-                  Use the same Google account you signed up with.
-                </Text>
-              </>
-            ) : null}
-
-            <View style={styles.dividerRow}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>or</Text>
-              <View style={styles.dividerLine} />
-            </View>
-
+            {/* Mode Tabs */}
             <View style={styles.tabs}>
               <Pressable
                 onPress={() => {
@@ -199,7 +179,7 @@ export default function LoginScreen() {
                       setError("");
                     }}
                     placeholder="2023-0142"
-                    placeholderTextColor="#9ca3af"
+                    placeholderTextColor="#94a3b8"
                     autoCapitalize="none"
                     autoCorrect={false}
                     autoComplete="off"
@@ -228,7 +208,7 @@ export default function LoginScreen() {
                     value={email}
                     onChangeText={setEmail}
                     placeholder="you@gmail.com"
-                    placeholderTextColor="#9ca3af"
+                    placeholderTextColor="#94a3b8"
                     autoCapitalize="none"
                     autoCorrect={false}
                     autoComplete="email"
@@ -245,7 +225,7 @@ export default function LoginScreen() {
                     value={password}
                     onChangeText={setPassword}
                     placeholder="Your password"
-                    placeholderTextColor="#9ca3af"
+                    placeholderTextColor="#94a3b8"
                     autoCapitalize="none"
                     autoCorrect={false}
                     autoComplete="current-password"
@@ -285,42 +265,59 @@ export default function LoginScreen() {
             ) : null}
 
             <Button
-              label="Continue"
+              label="Sign in"
               onPress={handleSignIn}
               loading={pending}
               style={styles.submit}
             />
 
+            <View style={styles.dividerRow}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.dividerText}>or</Text>
+              <View style={styles.dividerLine} />
+            </View>
+
             {supabaseConfigured ? (
-              <View style={styles.signupCard}>
-                <Text style={styles.signupTitle}>New to Scanly?</Text>
-                <Text style={styles.signupHint}>
-                  Create an account with Google. An administrator approves new accounts
-                  before they can check in.
-                </Text>
-                <View style={styles.signupButtons}>
-                  <Button
-                    label="Sign up as student"
-                    icon="school-outline"
-                    variant="soft"
-                    size="md"
-                    onPress={() => handleGoogle("student")}
-                    disabled={googlePending}
-                    style={styles.signupButton}
-                    labelStyle={styles.signupButtonLabel}
-                  />
-                  <Button
-                    label="Sign up as organizer"
-                    icon="megaphone-outline"
-                    variant="soft"
-                    size="md"
-                    onPress={() => handleGoogle("organizer")}
-                    disabled={googlePending}
-                    style={styles.signupButton}
-                    labelStyle={styles.signupButtonLabel}
-                  />
+              <>
+                <Button
+                  label="Sign in with Google"
+                  icon="logo-google"
+                  variant="secondary"
+                  onPress={() => handleGoogle(null)}
+                  loading={googlePending}
+                  style={styles.google}
+                />
+
+                <View style={styles.signupCard}>
+                  <Text style={styles.signupTitle}>New to Scanly?</Text>
+                  <Text style={styles.signupHint}>
+                    Create an account with Google. An administrator approves new accounts
+                    before they can check in.
+                  </Text>
+                  <View style={styles.signupButtons}>
+                    <Button
+                      label="Sign up as student"
+                      icon="school-outline"
+                      variant="soft"
+                      size="md"
+                      onPress={() => handleGoogle("student")}
+                      disabled={googlePending}
+                      style={styles.signupButton}
+                      labelStyle={styles.signupButtonLabel}
+                    />
+                    <Button
+                      label="Sign up as organizer"
+                      icon="megaphone-outline"
+                      variant="soft"
+                      size="md"
+                      onPress={() => handleGoogle("organizer")}
+                      disabled={googlePending}
+                      style={styles.signupButton}
+                      labelStyle={styles.signupButtonLabel}
+                    />
+                  </View>
                 </View>
-              </View>
+              </>
             ) : null}
 
             <Pressable
@@ -396,8 +393,7 @@ function ServerSheet({ visible, current, onClose, onSave }) {
           <View style={styles.handle} />
           <Text style={styles.sheetTitle}>Server</Text>
           <Text style={styles.sheetHint}>
-            The address of the Scanly API this phone should talk to. Use your computer&apos;s
-            tunnel URL when the dashboard runs on a laptop.
+            The address of the Scanly API this phone should talk to.
           </Text>
 
           <View style={styles.inputWrap}>
@@ -406,7 +402,7 @@ function ServerSheet({ visible, current, onClose, onSave }) {
               value={value}
               onChangeText={setValue}
               placeholder="https://your-tunnel.trycloudflare.com"
-              placeholderTextColor="#9ca3af"
+              placeholderTextColor="#94a3b8"
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="url"
@@ -444,7 +440,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   screen: {
     flex: 1,
-    backgroundColor: colors.navy,
+    backgroundColor: colors.headerBlue,
   },
   scroll: {
     flexGrow: 1,
@@ -452,79 +448,55 @@ const styles = StyleSheet.create({
   top: {
     alignItems: "center",
     paddingHorizontal: spacing.xxl,
-    paddingBottom: 36,
+    paddingBottom: 28,
   },
   brand: {
     fontFamily: fonts.bold,
     fontSize: 22,
-    letterSpacing: -0.6,
+    letterSpacing: -0.5,
     color: colors.white,
-    marginTop: 12,
+    marginTop: 10,
   },
   sheet: {
     flex: 1,
     backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
+    borderTopLeftRadius: radius.xxl,
+    borderTopRightRadius: radius.xxl,
     paddingHorizontal: spacing.xxl,
     paddingTop: 28,
+    ...shadow.floating,
   },
   title: {
     fontFamily: fonts.bold,
     fontSize: 24,
-    letterSpacing: -0.7,
+    letterSpacing: -0.6,
     color: colors.text,
   },
   subtitle: {
     fontFamily: fonts.regular,
     fontSize: 13,
-    lineHeight: 19,
+    lineHeight: 18,
     color: colors.muted,
     marginTop: 6,
-  },
-  google: {
-    marginTop: 20,
-  },
-  googleHint: {
-    fontFamily: fonts.regular,
-    fontSize: 11.5,
-    lineHeight: 16,
-    color: colors.muted,
-    marginTop: 8,
-    textAlign: "center",
-  },
-  dividerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginVertical: 18,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: colors.border,
-  },
-  dividerText: {
-    fontFamily: fonts.medium,
-    fontSize: 11.5,
-    color: colors.muted,
   },
   tabs: {
     flexDirection: "row",
     gap: 6,
-    backgroundColor: colors.bg,
-    borderRadius: radius.md,
+    backgroundColor: colors.surfaceSubtle,
+    borderRadius: radius.pill,
     padding: 4,
-    marginBottom: 18,
+    marginTop: 20,
+    marginBottom: 20,
   },
   tab: {
     flex: 1,
-    paddingVertical: 9,
-    borderRadius: radius.sm,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
     alignItems: "center",
   },
   tabActive: {
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   tabText: {
     fontFamily: fonts.semibold,
@@ -538,32 +510,32 @@ const styles = StyleSheet.create({
     fontFamily: fonts.semibold,
     fontSize: 12.5,
     color: colors.text,
-    marginBottom: 7,
+    marginBottom: 6,
     marginLeft: 2,
   },
   inputWrap: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    height: 52,
-    borderRadius: radius.md,
-    backgroundColor: colors.bg,
+    height: 50,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     marginBottom: 16,
   },
   input: {
     flex: 1,
     fontFamily: fonts.medium,
-    fontSize: 14.5,
+    fontSize: 14,
     color: colors.text,
     height: "100%",
   },
   forgot: {
     alignSelf: "flex-end",
-    marginTop: -4,
-    marginBottom: 6,
+    marginTop: -6,
+    marginBottom: 10,
     paddingVertical: 4,
   },
   forgotText: {
@@ -588,18 +560,32 @@ const styles = StyleSheet.create({
     color: colors.red,
   },
   submit: {
-    marginTop: 4,
+    marginTop: 6,
   },
-  createRow: {
+  dividerRow: {
+    flexDirection: "row",
     alignItems: "center",
-    marginTop: 16,
-    paddingVertical: 6,
+    gap: 10,
+    marginVertical: 18,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: colors.border,
+  },
+  dividerText: {
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    color: colors.muted,
+  },
+  google: {
+    marginBottom: 12,
   },
   signupCard: {
-    marginTop: 22,
+    marginTop: 10,
     padding: 16,
     borderRadius: radius.lg,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.surfaceSubtle,
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -627,15 +613,6 @@ const styles = StyleSheet.create({
   signupButtonLabel: {
     fontSize: 11.5,
     textAlign: "center",
-  },
-  createText: {
-    fontFamily: fonts.regular,
-    fontSize: 12.5,
-    color: colors.muted,
-  },
-  createLink: {
-    fontFamily: fonts.semibold,
-    color: colors.brand,
   },
   serverRow: {
     flexDirection: "row",

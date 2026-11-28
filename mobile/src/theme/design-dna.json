@@ -1,0 +1,58 @@
+{
+  "meta": {
+    "name": "Scanly Figma Mobile Design",
+    "description": "Design DNA extracted from Figma embed https://embed.figma.com/design/tx8hJsNhbrR6Zt5sk5wVLR/Untitled?node-id=0-1",
+    "source_references": ["https://embed.figma.com/design/tx8hJsNhbrR6Zt5sk5wVLR/Untitled?node-id=0-1"],
+    "created_at": "2026-11-29T01:36:00+08:00"
+  },
+  "design_system": {
+    "color": {
+      "palette_type": "monochromatic-blue",
+      "primary": { "hex": "#1d4ed8", "role": "Brand Cobalt / Primary CTA" },
+      "secondary": { "hex": "#2563eb", "role": "Royal Blue header and active states" },
+      "accent": { "hex": "#3b82f6", "role": "Light blue accents, progress bars" },
+      "neutral": {
+        "scale": ["#ffffff", "#f8fafc", "#f1f5f9", "#e2e8f0", "#94a3b8", "#64748b", "#334155", "#0f172a"],
+        "usage": "Surface white #ffffff, subtle background #f8fafc / #ffffff, borders #e2e8f0, text muted #64748b, headings #0f172a"
+      },
+      "semantic": {
+        "success": "#10b981",
+        "warning": "#f59e0b",
+        "error": "#ef4444",
+        "info": "#3b82f6"
+      },
+      "surface": {
+        "background": "#f8fafc",
+        "card": "#ffffff",
+        "elevated": "#ffffff",
+        "header": "#1e40af",
+        "headerGradient": ["#1d4ed8", "#2563eb"]
+      },
+      "contrast_strategy": "clean white cards on crisp light background with deep cobalt hero headers and pill tabs"
+    },
+    "shape": {
+      "border_radius": {
+        "small": 10,
+        "medium": 14,
+        "large": 22,
+        "pill": 999
+      },
+      "border_usage": "subtle 1px border (#e2e8f0) on cards, inputs, and floating tab bar"
+    },
+    "elevation": {
+      "shadow_style": "soft diffused modern shadow",
+      "levels": {
+        "low": "0px 2px 8px rgba(15, 23, 42, 0.04)",
+        "medium": "0px 6px 20px rgba(15, 23, 42, 0.07)",
+        "high": "0px 12px 32px rgba(15, 23, 42, 0.12)"
+      }
+    },
+    "components": {
+      "tab_bar": "Floating pill / rounded island tab bar with rounded active indicator chip and soft shadow",
+      "login_header": "Rich royal blue header container with clean white sheet floating over it",
+      "hero_card": "Floating rounded cobalt banner with student name and white circular avatar badge",
+      "qr_card": "Clean white card with subtle border and timer bar",
+      "progress_bar": "Linear countdown bar with blue fill transitioning smoothly"
+    }
+  }
+}

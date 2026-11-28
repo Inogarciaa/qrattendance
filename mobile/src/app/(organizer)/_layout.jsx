@@ -1,58 +1,127 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Redirect, Tabs } from "expo-router";
+import { Tabs } from "expo-router";
+import { StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useApp } from "../../context/AppContext";
-import { colors, fonts } from "../../theme/tokens";
-
-const ICONS = {
-  events: ["calendar", "calendar-outline"],
-  code: ["qr-code", "qr-code-outline"],
-  scan: ["scan", "scan-outline"],
-  profile: ["person", "person-outline"],
-};
-
-function tabIcon(key) {
-  const TabIcon = ({ color, size, focused }) => (
-    <Ionicons name={ICONS[key][focused ? 0 : 1]} size={size} color={color} />
-  );
-  TabIcon.displayName = `TabIcon-${key}`;
-  return TabIcon;
-}
+import { colors, fonts, radius, shadow } from "../../theme/tokens";
 
 export default function OrganizerLayout() {
-  const { user, accountStatus } = useApp();
-
-  if (!user) return <Redirect href="/" />;
-  if (accountStatus && accountStatus !== "ready") return <Redirect href="/" />;
-  // Never redirect into the student group: index.jsx picks the right home for
-  // the role, so a staff account cannot bounce between the two tab groups.
-  if (user.role !== "organizer") return <Redirect href="/" />;
+  const insets = useSafeAreaInsets();
+  const bottomInset = insets.bottom > 0 ? insets.bottom : 8;
 
   return (
     <Tabs
-      initialRouteName="events"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.brand,
-        tabBarInactiveTintColor: "#9ca3af",
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          borderTopWidth: 1,
-          paddingTop: 8,
-        },
-        tabBarLabelStyle: {
-          fontFamily: fonts.medium,
-          fontSize: 10.5,
-          marginBottom: 3,
-        },
-        tabBarHideOnKeyboard: true,
+        tabBarInactiveTintColor: colors.muted,
+        tabBarStyle: [
+          styles.tabBar,
+          {
+            bottom: bottomInset,
+          },
+        ],
+        tabBarItemStyle: styles.tabItem,
+        tabBarLabelStyle: styles.tabLabel,
       }}
     >
-      <Tabs.Screen name="events" options={{ title: "Events", tabBarIcon: tabIcon("events") }} />
-      <Tabs.Screen name="code" options={{ title: "Event QR", tabBarIcon: tabIcon("code") }} />
-      <Tabs.Screen name="scan" options={{ title: "Scan", tabBarIcon: tabIcon("scan") }} />
-      <Tabs.Screen name="profile" options={{ title: "Profile", tabBarIcon: tabIcon("profile") }} />
+      <Tabs.Screen
+        name="events"
+        options={{
+          title: "Events",
+          tabBarIcon: ({ color, focused }) => (
+            <View style={[styles.iconWrap, focused && styles.iconWrapActive]}>
+              <Ionicons
+                name={focused ? "calendar" : "calendar-outline"}
+                size={20}
+                color={focused ? colors.brand : color}
+              />
+            </View>
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="code"
+        options={{
+          title: "Event QR",
+          tabBarIcon: ({ color, focused }) => (
+            <View style={[styles.iconWrap, focused && styles.iconWrapActive]}>
+              <Ionicons
+                name={focused ? "qr-code" : "qr-code-outline"}
+                size={20}
+                color={focused ? colors.brand : color}
+              />
+            </View>
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="scan"
+        options={{
+          title: "Scan",
+          tabBarIcon: ({ color, focused }) => (
+            <View style={[styles.iconWrap, focused && styles.iconWrapActive]}>
+              <Ionicons
+                name={focused ? "scan" : "scan-outline"}
+                size={20}
+                color={focused ? colors.brand : color}
+              />
+            </View>
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: "Profile",
+          tabBarIcon: ({ color, focused }) => (
+            <View style={[styles.iconWrap, focused && styles.iconWrapActive]}>
+              <Ionicons
+                name={focused ? "person" : "person-outline"}
+                size={20}
+                color={focused ? colors.brand : color}
+              />
+            </View>
+          ),
+        }}
+      />
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  tabBar: {
+    position: "absolute",
+    left: 20,
+    right: 20,
+    height: 64,
+    backgroundColor: colors.surface,
+    borderRadius: radius.pill,
+    borderTopWidth: 0,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    paddingHorizontal: 8,
+    paddingTop: 6,
+    paddingBottom: 6,
+    ...shadow.tabBar,
+    elevation: 8,
+  },
+  tabItem: {
+    paddingVertical: 2,
+  },
+  iconWrap: {
+    width: 36,
+    height: 28,
+    borderRadius: radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  iconWrapActive: {
+    backgroundColor: colors.brandSoft,
+  },
+  tabLabel: {
+    fontFamily: fonts.medium,
+    fontSize: 10.5,
+    marginTop: 1,
+  },
+});
