@@ -12,7 +12,6 @@ import SearchOrganizersPage from "../features/organizers/SearchOrganizersPage";
 import ReportsPage from "../features/reports/ReportsPage";
 import SearchStudentsPage from "../features/students/SearchStudentsPage";
 import SettingsPage from "../features/settings/SettingsPage";
-import HelpPage from "../features/help/HelpPage";
 import { clearSession, fetchMe, loadSession } from "../lib/api";
 
 const MAIN_NAV = [
@@ -29,7 +28,6 @@ const MAIN_NAV = [
 
 const GENERAL_NAV = [
   { label: "Settings", icon: "set" },
-  { label: "Help", icon: "hlp" },
 ];
 
 export default function App() {
@@ -173,7 +171,6 @@ export default function App() {
         toast={setToastMessage}
       />
     ),
-    Help: <HelpPage />,
   };
 
   return (
