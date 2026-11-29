@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Icon from "../components/ui/Icon";
-import Avatar from "../components/ui/Avatar";
+
 import ArchivePage from "../features/archive/ArchivePage";
 import ActivityPage from "../features/activity/ActivityPage";
 import CreateEventPage from "../features/events/CreateEventPage";
@@ -280,7 +280,6 @@ export default function App() {
             <Icon name="mnu" />
           </button>
           <div className="me">
-            <Avatar size="sm" />
             <span className="role-pill">{user.role}</span>
           </div>
         </header>
