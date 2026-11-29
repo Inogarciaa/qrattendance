@@ -76,6 +76,38 @@ export function registerAdmin({ full_name, email, password }) {
   });
 }
 
+/**
+ * Creates a pending admin profile for a Google session. The Supabase access
+ * token comes from the OAuth handshake, not from the stored dashboard session.
+ */
+export async function registerAdminWithGoogle(accessToken) {
+  let response;
+  try {
+    response = await fetch(`${API_URL}/auth/register-admin-google`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+  } catch {
+    throw new Error("Cannot reach the API. Is the backend running on port 3000?");
+  }
+
+  const text = await response.text();
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = null;
+  }
+
+  if (!response.ok) {
+    const error = new Error(data?.error || `Request failed (${response.status})`);
+    error.status = response.status;
+    throw error;
+  }
+
+  return data;
+}
+
 export function fetchMe() {
   return request("/auth/me");
 }

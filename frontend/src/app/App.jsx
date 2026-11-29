@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Icon from "../components/ui/Icon";
 import Avatar from "../components/ui/Avatar";
 import ArchivePage from "../features/archive/ArchivePage";
@@ -13,7 +13,13 @@ import SearchOrganizersPage from "../features/organizers/SearchOrganizersPage";
 import ReportsPage from "../features/reports/ReportsPage";
 import SearchStudentsPage from "../features/students/SearchStudentsPage";
 import SettingsPage from "../features/settings/SettingsPage";
-import { clearSession, fetchMe, loadSession } from "../lib/api";
+import { clearSession, fetchMe, loadSession, registerAdminWithGoogle } from "../lib/api";
+import {
+  clearGoogleSession,
+  clearPendingAdminGoogle,
+  hasPendingAdminGoogle,
+  readGoogleSessionToken,
+} from "../lib/supabase";
 
 const MAIN_NAV = [
   { label: "Dashboard", icon: "grid" },
@@ -39,6 +45,43 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
+  const [googleSignup, setGoogleSignup] = useState(() =>
+    hasPendingAdminGoogle() ? { status: "working" } : null
+  );
+  const googleAttempted = useRef(false);
+
+  // Finishes the Google admin request after the OAuth redirect comes back.
+  useEffect(() => {
+    if (!hasPendingAdminGoogle() || googleAttempted.current) return undefined;
+    googleAttempted.current = true;
+    setPage("RegisterAdmin");
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const token = await readGoogleSessionToken();
+        if (!token) {
+          throw new Error("Google did not finish signing you in. Please try again.");
+        }
+        await registerAdminWithGoogle(token);
+        await clearGoogleSession();
+        clearPendingAdminGoogle();
+        if (!cancelled) setGoogleSignup({ status: "done" });
+      } catch (err) {
+        clearPendingAdminGoogle();
+        if (!cancelled) {
+          setGoogleSignup({
+            status: "error",
+            message: err.message || "Could not finish Google sign-up.",
+          });
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!toastMessage) return undefined;
@@ -125,7 +168,7 @@ export default function App() {
       return (
         <>
           <LoginPage onLogin={handleLogin} onNavigate={navigate} />
-          <RegisterAdminPage onNavigate={navigate} />
+          <RegisterAdminPage onNavigate={navigate} googleSignup={googleSignup} />
         </>
       );
     }
@@ -180,7 +223,9 @@ export default function App() {
         toast={setToastMessage}
       />
     ),
-    RegisterAdmin: <RegisterAdminPage onNavigate={navigate} />,
+    RegisterAdmin: (
+      <RegisterAdminPage onNavigate={navigate} googleSignup={googleSignup} />
+    ),
   };
 
   return (

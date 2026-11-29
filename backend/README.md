@@ -210,6 +210,8 @@ Base path: `/api`. All routes except `/auth/*` require `Authorization: Bearer <a
 | POST | `/auth/login` | public | body `{ email, password }` (staff) or `{ school_id, birthdate }` (mobile) → session tokens |
 | POST | `/auth/refresh` | public | body `{ refresh_token }` (Supabase mode only) |
 | GET | `/auth/me` | any session | `{ user, status, email }` where `status` is `ready`, `onboarding`, `pending`, or `disabled` |
+| POST | `/auth/register-admin` | public | body `{ full_name, email, password }` → creates a **pending** admin (Supabase mode only) |
+| POST | `/auth/register-admin-google` | Google session without a profile | creates a **pending** admin from the Google account (Supabase mode only) |
 | POST | `/auth/onboarding` | Google session without a profile | body `{ role, school_id, full_name, birthdate, program_code, year_level? }` → creates a **pending** profile. `role` is `student` or `organizer` (staff roles are refused); organizers skip `year_level` and store their department in `program_id` |
 | POST | `/auth/forgot-password` | public | body `{ email }` → emails a 6-digit recovery code (always answers `{ ok: true }`) |
 | POST | `/auth/reset-password` | public | body `{ email, code, password }` → verifies the code, sets the password, returns a ready session |

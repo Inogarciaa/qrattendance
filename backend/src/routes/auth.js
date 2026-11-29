@@ -195,10 +195,24 @@ router.get("/me", requireAccount, async (req, res) => {
   });
 });
 
+/** Next free ADMIN-#### school id for pending staff accounts. */
+async function nextAdminSchoolId() {
+  const { data: existingStaff } = await admin
+    .from("profiles")
+    .select("school_id")
+    .like("school_id", "ADMIN-%");
+
+  const existingNums = (existingStaff || [])
+    .map((p) => parseInt(p.school_id.replace("ADMIN-", ""), 10))
+    .filter((n) => !isNaN(n));
+
+  const maxNum = existingNums.length > 0 ? Math.max(...existingNums) : 0;
+  return `ADMIN-${String(maxNum + 1).padStart(4, "0")}`;
+}
+
 /**
  * Registers a new admin account via email/password. The account stays pending
- * until a superadmin approves it via the Approvals page. Falls back to local
- * mode for development without Supabase credentials.
+ * until a superadmin approves it via the Approvals page.
  */
 router.post("/register-admin", async (req, res) => {
   if (isLocalMode) {
@@ -210,19 +224,7 @@ router.post("/register-admin", async (req, res) => {
     return res.status(400).json({ error: "All fields are required" });
   }
 
-  // Generate next available ADMIN-#### school_id
-  const { data: existingStaff } = await admin
-    .from("profiles")
-    .select("school_id")
-    .like("school_id", "ADMIN-%");
-
-  const existingNums = (existingStaff || [])
-    .map((p) => parseInt(p.school_id.replace("ADMIN-", ""), 10))
-    .filter((n) => !isNaN(n));
-
-  const maxNum = existingNums.length > 0 ? Math.max(...existingNums) : 0;
-  const nextNum = maxNum + 1;
-  const schoolId = `ADMIN-${String(nextNum).padStart(4, "0")}`;
+  const schoolId = await nextAdminSchoolId();
 
   const { data, error } = await admin.auth.admin.createUser({
     email,
@@ -249,6 +251,58 @@ router.post("/register-admin", async (req, res) => {
   }
 
   res.status(201).json({ ok: true });
+});
+
+/**
+ * Creates a pending admin profile for a Google session. Google already created
+ * the auth user; this only adds the profile, which stays inactive until a
+ * superadmin approves it via the Approvals page.
+ */
+router.post("/register-admin-google", requireAccount, async (req, res) => {
+  if (isLocalMode) {
+    return res.status(501).json({ error: "Admin registration needs Supabase mode" });
+  }
+  if (req.user) {
+    return res.status(409).json({
+      error: "This account already has a profile",
+      code: "profile_exists",
+    });
+  }
+
+  const email = String(req.authUser.email || "").trim();
+  if (!email) {
+    return res.status(400).json({ error: "Your Google account has no email address" });
+  }
+
+  const meta = req.authUser.user_metadata || {};
+  const fullName =
+    String(meta.full_name || meta.name || email.split("@")[0]).trim().slice(0, 120) ||
+    "Admin";
+
+  const schoolId = await nextAdminSchoolId();
+  const withApproval = await hasApprovalColumn();
+
+  const { error: profileError } = await admin.from("profiles").insert({
+    id: req.authUser.id,
+    school_id: schoolId,
+    full_name: fullName,
+    email,
+    role: "admin",
+    is_active: false,
+    ...(withApproval ? { approved_at: null } : {}),
+  });
+
+  if (profileError) {
+    if (profileError.code === "23505") {
+      return res.status(409).json({
+        error: "That email is already registered.",
+        code: "already_registered",
+      });
+    }
+    return res.status(500).json({ error: profileError.message });
+  }
+
+  return res.status(201).json({ status: "pending" });
 });
 
 /** Self sign-up never creates staff accounts; those are imported by an admin. */
