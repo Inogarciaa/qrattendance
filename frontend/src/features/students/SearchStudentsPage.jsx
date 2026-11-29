@@ -123,7 +123,7 @@ export default function SearchStudentsPage({ user, toast }) {
             <input
               id="query"
               type="text"
-              placeholder="e.g. Maria, 2023-0142, or maria@lccb.edu.ph"
+              placeholder="Enter the Name, ID number, or Email"
               value={filters.query}
               onChange={(event) =>
                 setFilters({ ...filters, query: event.target.value })

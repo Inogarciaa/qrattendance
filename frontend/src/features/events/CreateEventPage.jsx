@@ -292,12 +292,13 @@ export default function CreateEventPage({ toast }) {
     setLocationNote("");
   };
 
-  const submit = async () => {    const nextErrors = {};
+  const submit = async () => {
+    const nextErrors = {};
     if (!form.name.trim()) nextErrors.name = "Enter the event name.";
     if (!form.venue.trim()) nextErrors.venue = "Select the venue.";
     if (form.venue === "Other" && !form.venueOther.trim()) nextErrors.venueOther = "Enter the custom venue name.";
     if (!form.date) nextErrors.date = "Choose the event date.";
-    
+
     if (endTime24 <= startTime24) {
       nextErrors.end = "End time must be after the start time.";
     }
@@ -354,10 +355,10 @@ export default function CreateEventPage({ toast }) {
           : [],
         ...(hasLat
           ? {
-              latitude: Number(form.latitude),
-              longitude: Number(form.longitude),
-              geofence_radius_m: Math.round(Number(form.radius)),
-            }
+            latitude: Number(form.latitude),
+            longitude: Number(form.longitude),
+            geofence_radius_m: Math.round(Number(form.radius)),
+          }
           : {}),
       });
       setCreated(event);
@@ -474,7 +475,7 @@ export default function CreateEventPage({ toast }) {
         </div>
         <div className="g" style={{ marginTop: 20 }}>
           <Field id="name" label="Event name" required error={errors.name} full>
-            {input("name", "text", "e.g. Cybersecurity Awareness Seminar")}
+            {input("name", "text", "Enter the Event name")}
           </Field>
           <Field id="description" label="Description" full>
             <textarea
