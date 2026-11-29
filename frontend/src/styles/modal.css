@@ -1,7 +1,7 @@
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.7);
+  background: rgba(15, 23, 42, 0.6);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   display: flex;
@@ -14,57 +14,66 @@
 
 .modal-content {
   background: var(--surface);
+  color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   width: 100%;
   max-width: 420px;
+  flex: 0 0 auto;
   padding: 32px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  box-shadow:
+    0 24px 48px -12px rgba(15, 23, 42, 0.25),
+    0 0 0 1px rgba(15, 23, 42, 0.03);
   animation: fadeSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.modal-header {
+/* RegisterAdmin card header: stack the title above the subtitle. */
+.modal-overlay > .modal-content > .modal-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 0;
   margin-bottom: 24px;
+  background: transparent;
+  border-bottom: 0;
 }
 
-.modal-header h2 {
+.modal-overlay > .modal-content > .modal-header h2 {
   font-size: 24px;
   font-weight: 800;
   color: var(--text);
-  margin-bottom: 8px;
+  margin: 0;
 }
 
-.modal-header p {
+.modal-overlay > .modal-content > .modal-header p {
   color: var(--text-muted);
   font-size: 14px;
+  margin: 0;
 }
 
-.form-group {
-  margin-bottom: 20px;
-}
-
-.form-group label {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-muted);
-  margin-bottom: 8px;
-}
-
-.form-group input {
+/* RegisterAdmin inputs: smooth rounded borders that match the app fields. */
+.modal-overlay > .modal-content input[type="text"],
+.modal-overlay > .modal-content input[type="email"],
+.modal-overlay > .modal-content input[type="password"] {
   width: 100%;
-  padding: 12px 16px;
-  font-size: 15px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  transition: all 0.2s;
+  border-radius: var(--radius-sm);
+  padding: 11px 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
 }
 
-.form-group input:focus {
-  outline: none;
+.modal-overlay > .modal-content input:focus {
   border-color: var(--brand);
-  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
+.modal-overlay > .modal-content .field + .field {
+  margin-top: 14px;
 }
 
 .form-actions {

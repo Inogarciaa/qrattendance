@@ -137,7 +137,7 @@
 /* =========================================================
    APP ROOT + CSS VARIABLES
    ========================================================= */
-.app {
+:root {
   --brand: #4f46e5;
   --brand-hover: #4338ca;
   --brand-light: #eef2ff;
@@ -170,7 +170,9 @@
   --radius-lg: 16px;
   --radius-xl: 20px;
   --radius-full: 9999px;
+}
 
+.app {
   display: flex;
   min-height: 100vh;
   background: var(--bg);
