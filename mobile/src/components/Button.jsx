@@ -49,6 +49,7 @@ export function Button({
   onPress,
   variant = "primary",
   icon,
+  iconComponent,
   iconRight,
   size = "lg",
   loading = false,
@@ -82,7 +83,11 @@ export function Button({
         <ActivityIndicator color={palette.icon} />
       ) : (
         <View style={styles.content}>
-          {icon ? <Ionicons name={icon} size={size === "sm" ? 15 : 18} color={palette.icon} /> : null}
+          {iconComponent ? (
+            iconComponent
+          ) : icon ? (
+            <Ionicons name={icon} size={size === "sm" ? 15 : 18} color={palette.icon} />
+          ) : null}
           <Text
             style={[
               styles.label,

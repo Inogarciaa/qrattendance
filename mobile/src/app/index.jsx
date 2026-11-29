@@ -17,19 +17,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { clearIntendedRole, fetchHealth, setIntendedRole } from "../api/client";
 import { Button } from "../components/Button";
-import { DateField } from "../components/DateField";
+import { GoogleIcon } from "../components/GoogleIcon";
 import { LogoMark } from "../components/LogoMark";
 import { useApp } from "../context/AppContext";
-import { birthdateError, maskSchoolId, schoolIdError } from "../lib/inputMasks";
 import { homeRouteFor } from "../lib/routes";
-import { supabaseConfigured } from "../lib/supabase";
 import { colors, fonts, radius, shadow, spacing } from "../theme/tokens";
 
 export default function LoginScreen() {
   const {
     user,
     accountStatus,
-    signIn,
     signInWithEmail,
     signInWithGoogle,
     apiBase,
@@ -38,9 +35,6 @@ export default function LoginScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
-  const [mode, setMode] = useState("school");
-  const [schoolId, setSchoolId] = useState("");
-  const [birthdate, setBirthdate] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -60,32 +54,16 @@ export default function LoginScreen() {
   const handleSignIn = async () => {
     if (pending) return;
 
-    if (mode === "email") {
-      if (!email.trim() || !password) {
-        setError("Enter your email and password.");
-        return;
-      }
-    } else {
-      const idProblem = schoolId ? schoolIdError(schoolId) : "Enter your school ID.";
-      if (idProblem) {
-        setError(idProblem);
-        return;
-      }
-      const dateProblem = birthdate ? birthdateError(birthdate) : "Enter your birthdate.";
-      if (dateProblem) {
-        setError(dateProblem);
-        return;
-      }
+    if (!email.trim() || !password) {
+      setError("Enter your email and password.");
+      return;
     }
 
     setPending(true);
     setError("");
 
     try {
-      const account =
-        mode === "email"
-          ? await signInWithEmail({ email: email.trim(), password })
-          : await signIn({ schoolId: schoolId.trim(), birthdate: birthdate.trim() });
+      const account = await signInWithEmail({ email: email.trim(), password });
       router.replace(homeRouteFor(account));
     } catch (err) {
       setError(err?.message || "Could not sign in.");
@@ -138,124 +116,63 @@ export default function LoginScreen() {
           <View style={[styles.sheet, { paddingBottom: insets.bottom + 32 }]}>
             <Text style={styles.title}>Sign in</Text>
             <Text style={styles.subtitle}>
-              Use your school ID, or continue with the Google account you signed up with.
+              Sign in with your email, or continue with Google.
             </Text>
 
-            {/* Mode Tabs */}
-            <View style={styles.tabs}>
+            {/* Email & Password */}
+            <Text style={styles.label}>Email</Text>
+            <View style={styles.inputWrap}>
+              <Ionicons name="mail-outline" size={18} color={colors.muted} />
+              <TextInput
+                value={email}
+                onChangeText={setEmail}
+                placeholder="you@gmail.com"
+                placeholderTextColor="#94a3b8"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="email"
+                keyboardType="email-address"
+                returnKeyType="next"
+                style={styles.input}
+              />
+            </View>
+
+            <Text style={styles.label}>Password</Text>
+            <View style={styles.inputWrap}>
+              <Ionicons name="lock-closed-outline" size={18} color={colors.muted} />
+              <TextInput
+                value={password}
+                onChangeText={setPassword}
+                placeholder="Your password"
+                placeholderTextColor="#94a3b8"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="current-password"
+                secureTextEntry={!showPassword}
+                returnKeyType="go"
+                onSubmitEditing={handleSignIn}
+                style={styles.input}
+              />
               <Pressable
-                onPress={() => {
-                  setMode("school");
-                  setError("");
-                }}
-                style={[styles.tab, mode === "school" && styles.tabActive]}
+                onPress={() => setShowPassword((value) => !value)}
+                hitSlop={10}
+                accessibilityLabel={showPassword ? "Hide password" : "Show password"}
               >
-                <Text style={[styles.tabText, mode === "school" && styles.tabTextActive]}>
-                  School ID
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  setMode("email");
-                  setError("");
-                }}
-                style={[styles.tab, mode === "email" && styles.tabActive]}
-              >
-                <Text style={[styles.tabText, mode === "email" && styles.tabTextActive]}>
-                  Email
-                </Text>
+                <Ionicons
+                  name={showPassword ? "eye-off-outline" : "eye-outline"}
+                  size={18}
+                  color={colors.muted}
+                />
               </Pressable>
             </View>
 
-            {mode === "school" ? (
-              <>
-                <Text style={styles.label}>School ID</Text>
-                <View style={styles.inputWrap}>
-                  <Ionicons name="id-card-outline" size={18} color={colors.muted} />
-                  <TextInput
-                    value={schoolId}
-                    onChangeText={(value) => {
-                      setSchoolId(maskSchoolId(value));
-                      setError("");
-                    }}
-                    placeholder="2023-0142"
-                    placeholderTextColor="#94a3b8"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    autoComplete="off"
-                    keyboardType="number-pad"
-                    maxLength={9}
-                    returnKeyType="next"
-                    style={styles.input}
-                  />
-                </View>
-
-                <Text style={styles.label}>Birthdate</Text>
-                <DateField
-                  value={birthdate}
-                  onChange={(value) => {
-                    setBirthdate(value);
-                    setError("");
-                  }}
-                />
-              </>
-            ) : (
-              <>
-                <Text style={styles.label}>Email</Text>
-                <View style={styles.inputWrap}>
-                  <Ionicons name="mail-outline" size={18} color={colors.muted} />
-                  <TextInput
-                    value={email}
-                    onChangeText={setEmail}
-                    placeholder="you@gmail.com"
-                    placeholderTextColor="#94a3b8"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    autoComplete="email"
-                    keyboardType="email-address"
-                    returnKeyType="next"
-                    style={styles.input}
-                  />
-                </View>
-
-                <Text style={styles.label}>Password</Text>
-                <View style={styles.inputWrap}>
-                  <Ionicons name="lock-closed-outline" size={18} color={colors.muted} />
-                  <TextInput
-                    value={password}
-                    onChangeText={setPassword}
-                    placeholder="Your password"
-                    placeholderTextColor="#94a3b8"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    autoComplete="current-password"
-                    secureTextEntry={!showPassword}
-                    returnKeyType="go"
-                    onSubmitEditing={handleSignIn}
-                    style={styles.input}
-                  />
-                  <Pressable
-                    onPress={() => setShowPassword((value) => !value)}
-                    hitSlop={10}
-                    accessibilityLabel={showPassword ? "Hide password" : "Show password"}
-                  >
-                    <Ionicons
-                      name={showPassword ? "eye-off-outline" : "eye-outline"}
-                      size={18}
-                      color={colors.muted}
-                    />
-                  </Pressable>
-                </View>
-
-                <Pressable
-                  onPress={() => router.push("/forgot-password")}
-                  hitSlop={8}
-                  style={styles.forgot}
-                >
-                  <Text style={styles.forgotText}>Forgot password?</Text>
-                </Pressable>
-              </>
-            )}
+            <Pressable
+              onPress={() => router.push("/forgot-password")}
+              hitSlop={8}
+              style={styles.forgot}
+            >
+              <Text style={styles.forgotText}>Forgot password?</Text>
+            </Pressable>
 
             {error ? (
               <View style={styles.error} accessibilityRole="alert">
@@ -277,65 +194,47 @@ export default function LoginScreen() {
               <View style={styles.dividerLine} />
             </View>
 
-            {supabaseConfigured ? (
-              <>
-                <Button
-                  label="Sign in with Google"
-                  icon="logo-google"
-                  variant="secondary"
-                  onPress={() => handleGoogle(null)}
-                  loading={googlePending}
-                  style={styles.google}
-                />
+            <Button
+              label="Sign in with Google"
+              iconComponent={<GoogleIcon />}
+              variant="secondary"
+              onPress={() => handleGoogle(null)}
+              loading={googlePending}
+              style={styles.google}
+            />
 
-                <View style={styles.signupCard}>
-                  <Text style={styles.signupTitle}>New to Scanly?</Text>
-                  <Text style={styles.signupHint}>
-                    Create an account with Google. An administrator approves new accounts
-                    before they can check in.
-                  </Text>
-                  <View style={styles.signupButtons}>
-                    <Button
-                      label="Sign up as student"
-                      icon="school-outline"
-                      variant="soft"
-                      size="md"
-                      onPress={() => handleGoogle("student")}
-                      disabled={googlePending}
-                      style={styles.signupButton}
-                      labelStyle={styles.signupButtonLabel}
-                    />
-                    <Button
-                      label="Sign up as organizer"
-                      icon="megaphone-outline"
-                      variant="soft"
-                      size="md"
-                      onPress={() => handleGoogle("organizer")}
-                      disabled={googlePending}
-                      style={styles.signupButton}
-                      labelStyle={styles.signupButtonLabel}
-                    />
-                  </View>
-                </View>
-              </>
-            ) : null}
-
-            <Pressable
-              onPress={() => setServerOpen(true)}
-              style={({ pressed }) => [styles.serverRow, pressed && { opacity: 0.6 }]}
-              accessibilityRole="button"
-              accessibilityLabel="Change server address"
-            >
-              <Ionicons name="server-outline" size={15} color={colors.muted} />
-              <Text style={styles.serverText} numberOfLines={1}>
-                Server: {apiBase}
+            <View style={styles.signupCard}>
+              <Text style={styles.signupTitle}>New to Scanly?</Text>
+              <Text style={styles.signupHint}>
+                Create an account with Google. An administrator approves new accounts
+                before they can check in.
               </Text>
-              <Ionicons name="chevron-forward" size={15} color={colors.muted} />
-            </Pressable>
+              <View style={styles.signupButtons}>
+                <Button
+                  label="Sign up as student"
+                  icon="school-outline"
+                  variant="soft"
+                  size="md"
+                  onPress={() => handleGoogle("student")}
+                  disabled={googlePending}
+                  style={styles.signupButton}
+                  labelStyle={styles.signupButtonLabel}
+                />
+                <Button
+                  label="Sign up as organizer"
+                  icon="megaphone-outline"
+                  variant="soft"
+                  size="md"
+                  onPress={() => handleGoogle("organizer")}
+                  disabled={googlePending}
+                  style={styles.signupButton}
+                  labelStyle={styles.signupButtonLabel}
+                />
+              </View>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-
       <ServerSheet
         visible={serverOpen}
         current={apiBase}
@@ -479,33 +378,6 @@ const styles = StyleSheet.create({
     color: colors.muted,
     marginTop: 6,
   },
-  tabs: {
-    flexDirection: "row",
-    gap: 6,
-    backgroundColor: colors.surfaceSubtle,
-    borderRadius: radius.pill,
-    padding: 4,
-    marginTop: 20,
-    marginBottom: 20,
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: radius.pill,
-    alignItems: "center",
-  },
-  tabActive: {
-    backgroundColor: colors.surface,
-    ...shadow.card,
-  },
-  tabText: {
-    fontFamily: fonts.semibold,
-    fontSize: 12.5,
-    color: colors.muted,
-  },
-  tabTextActive: {
-    color: colors.text,
-  },
   label: {
     fontFamily: fonts.semibold,
     fontSize: 12.5,
@@ -613,19 +485,6 @@ const styles = StyleSheet.create({
   signupButtonLabel: {
     fontSize: 11.5,
     textAlign: "center",
-  },
-  serverRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    marginTop: 18,
-    paddingVertical: 10,
-  },
-  serverText: {
-    flex: 1,
-    fontFamily: fonts.medium,
-    fontSize: 11.5,
-    color: colors.muted,
   },
   backdrop: {
     flex: 1,
