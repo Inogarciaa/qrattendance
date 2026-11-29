@@ -5,7 +5,7 @@ import { login, saveSession } from "../../lib/api";
 
 const WEB_ROLES = ["superadmin", "admin"];
 
-export default function LoginPage({ onLogin, onNavigate }) {
+export default function LoginPage({ onLogin }) {
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -106,13 +106,7 @@ export default function LoginPage({ onLogin, onNavigate }) {
               </button>
             </form>
 
-            <p className="login-footer">
-              <button type="button" className="btn-link" onClick={() => onNavigate?.("RegisterAdmin")}>
-                Register as Admin
-              </button>
-              <span>·</span>
-              <span>Scanly · La Consolacion College Bacolod</span>
-            </p>
+            <p className="login-footer">Scanly · College of Information Technology</p>
           </div>
         </section>
       </div>
