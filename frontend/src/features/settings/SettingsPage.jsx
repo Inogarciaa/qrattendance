@@ -336,7 +336,7 @@ export default function SettingsPage({ user, setUser, toast }) {
               <input
                 id="staff-name"
                 type="text"
-                placeholder="e.g. Maria Cruz"
+                placeholder="Enter the Full name"
                 value={staffForm.name}
                 onChange={(event) =>
                   setStaffForm({ ...staffForm, name: event.target.value })
@@ -347,7 +347,7 @@ export default function SettingsPage({ user, setUser, toast }) {
               <input
                 id="staff-email"
                 type="email"
-                placeholder="dean.cruz@laco.edu.ph"
+                placeholder="Enter the Email"
                 value={staffForm.email}
                 onChange={(event) =>
                   setStaffForm({ ...staffForm, email: event.target.value })
