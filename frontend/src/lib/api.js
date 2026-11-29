@@ -68,6 +68,14 @@ export function login(email, password) {
   });
 }
 
+export function registerAdmin({ full_name, email, password }) {
+  return request("/auth/register-admin", {
+    method: "POST",
+    body: { full_name, email, password },
+    auth: false,
+  });
+}
+
 export function fetchMe() {
   return request("/auth/me");
 }

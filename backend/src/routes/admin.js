@@ -202,7 +202,7 @@ router.get("/approvals", async (req, res) => {
     .select(
       "id, school_id, full_name, email, role, year_level, photo_url, created_at, program:programs(id, code, name)"
     )
-    .in("role", ["student", "organizer"])
+    .in("role", APPROVABLE_ROLES)
     .is("approved_at", null)
     .is("deleted_at", null)
     .order("created_at", { ascending: true });
@@ -211,7 +211,7 @@ router.get("/approvals", async (req, res) => {
   res.json({ approvals: data || [], approvals_enabled: true });
 });
 
-const APPROVABLE_ROLES = ["student", "organizer"];
+const APPROVABLE_ROLES = ["student", "organizer", "admin"];
 
 /**
  * Approves a self-signed-up student or organizer, or rejects (deletes) one that
@@ -258,7 +258,7 @@ router.patch("/accounts/:id/approval", async (req, res) => {
   if (req.body?.role !== undefined) {
     const role = String(req.body.role).trim().toLowerCase();
     if (!APPROVABLE_ROLES.includes(role)) {
-      return res.status(400).json({ error: "role must be student or organizer" });
+      return res.status(400).json({ error: "role must be student, organizer, or admin" });
     }
     changes.role = role;
   }

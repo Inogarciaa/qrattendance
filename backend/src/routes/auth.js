@@ -195,6 +195,62 @@ router.get("/me", requireAccount, async (req, res) => {
   });
 });
 
+/**
+ * Registers a new admin account via email/password. The account stays pending
+ * until a superadmin approves it via the Approvals page. Falls back to local
+ * mode for development without Supabase credentials.
+ */
+router.post("/register-admin", async (req, res) => {
+  if (isLocalMode) {
+    return res.status(501).json({ error: "Admin registration needs Supabase mode" });
+  }
+
+  const { full_name, email, password } = req.body || {};
+  if (!full_name || !email || !password) {
+    return res.status(400).json({ error: "All fields are required" });
+  }
+
+  // Generate next available ADMIN-#### school_id
+  const { data: existingStaff } = await admin
+    .from("profiles")
+    .select("school_id")
+    .like("school_id", "ADMIN-%");
+
+  const existingNums = (existingStaff || [])
+    .map((p) => parseInt(p.school_id.replace("ADMIN-", ""), 10))
+    .filter((n) => !isNaN(n));
+
+  const maxNum = existingNums.length > 0 ? Math.max(...existingNums) : 0;
+  const nextNum = maxNum + 1;
+  const schoolId = `ADMIN-${String(nextNum).padStart(4, "0")}`;
+
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { school_id: schoolId, full_name, role: "admin" },
+  });
+
+  if (error) return res.status(400).json({ error: error.message });
+
+  const { error: profileError } = await admin.from("profiles").insert({
+    id: data.user.id,
+    school_id: schoolId,
+    full_name,
+    email,
+    role: "admin",
+    is_active: false,
+    approved_at: null,
+  });
+
+  if (profileError) {
+    await admin.auth.admin.deleteUser(data.user.id);
+    return res.status(500).json({ error: profileError.message });
+  }
+
+  res.status(201).json({ ok: true });
+});
+
 /** Self sign-up never creates staff accounts; those are imported by an admin. */
 const SIGNUP_ROLES = ["student", "organizer"];
 

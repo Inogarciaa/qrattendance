@@ -8,6 +8,7 @@ import DashboardPage from "../features/dashboard/DashboardPage";
 import ApprovalsPage from "../features/approvals/ApprovalsPage";
 import EventHistoryPage from "../features/events/EventHistoryPage";
 import LoginPage from "../features/auth/LoginPage";
+import RegisterAdminPage from "../features/auth/RegisterAdminPage";
 import SearchOrganizersPage from "../features/organizers/SearchOrganizersPage";
 import ReportsPage from "../features/reports/ReportsPage";
 import SearchStudentsPage from "../features/students/SearchStudentsPage";
@@ -120,7 +121,15 @@ export default function App() {
         </div>
       );
     }
-    return <LoginPage onLogin={handleLogin} />;
+    if (page === "RegisterAdmin") {
+      return (
+        <>
+          <LoginPage onLogin={handleLogin} onNavigate={navigate} />
+          <RegisterAdminPage onNavigate={navigate} />
+        </>
+      );
+    }
+    return <LoginPage onLogin={handleLogin} onNavigate={navigate} />;
   }
 
   const isSuperadmin = user.role === "superadmin";
@@ -171,6 +180,7 @@ export default function App() {
         toast={setToastMessage}
       />
     ),
+    RegisterAdmin: <RegisterAdminPage onNavigate={navigate} />,
   };
 
   return (
