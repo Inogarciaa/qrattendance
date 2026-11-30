@@ -175,6 +175,28 @@ Supabase → Authentication → URL Configuration.
 > **Quick tunnels get a new URL every restart.** If the app suddenly cannot reach
 > the server, update the Server field (or `.env` + `--clear`).
 
+## PWA (installable web app)
+
+The same screens also build as an installable PWA, deployed at
+<https://lccb-scanly.web.app> (Firebase Hosting, project `lccb-scanly`):
+
+```bash
+npm run build:web    # expo export -p web + web/post-export.js
+npm run deploy:pwa   # build + firebase deploy --only hosting
+```
+
+`web/post-export.js` injects the PWA meta tags, writes the manifest, and
+generates `sw.js` — a service worker that precaches the app shell, route chunks,
+icons and fonts, so the app opens offline. API and Supabase requests are never
+cached (different origin), and rotating tokens stay server-side, so check-in
+still needs a connection.
+
+`EXPO_PUBLIC_API_URL` is baked in at build time — make sure `mobile/.env` points
+at the production API before building. See
+[`../docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md) for the required Render CORS and
+Supabase redirect settings, then open the URL on a phone and **Add to Home
+Screen**.
+
 ## Screens
 
 ### Student
@@ -264,8 +286,12 @@ mobile/
 │   ├── lib/storage.js           # SecureStore on native, localStorage on web
 │   ├── lib/supabase.js          # PKCE client used only for the Google handshake
 │   └── theme/tokens.js          # colors, spacing, typography
+├── web/
+│   ├── template.html            # Expo web HTML shell
+│   └── post-export.js           # PWA manifest + service worker for dist/
 ├── .env.example
 ├── app.json
+├── firebase.json                # Firebase Hosting (dist/ → lccb-scanly.web.app)
 └── package.json
 ```
 
@@ -292,6 +318,8 @@ npm start          # start the Expo dev server
 npm run android    # open on a connected Android device/emulator
 npm run ios        # open on an iOS simulator (macOS only)
 npm run web        # open the web build (camera is unavailable)
+npm run build:web  # export dist/ + generate the PWA manifest and service worker
+npm run deploy:pwa # build and deploy to https://lccb-scanly.web.app
 npm run lint       # eslint via expo lint
 ```
 
@@ -306,5 +334,6 @@ npm run lint       # eslint via expo lint
   every student screen. `GET /events?scope=organizing` drives the gatekeeper
   card and scanner; the grant disappears by itself an hour after the event, and
   the app falls back to the normal student view.
-- The web build (`npm run web`) is handy for checking layout, but use a phone
-  for camera testing.
+- The web build (`npm run web`) is handy for checking layout. The deployed PWA
+  at `lccb-scanly.web.app` runs the same code on a phone, where the camera and
+  location work.

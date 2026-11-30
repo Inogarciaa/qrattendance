@@ -138,7 +138,88 @@ Only JavaScript changes can go this way; new native modules need a new build.
 
 ---
 
-## 5. Post-deploy smoke test
+## 5. PWA on Firebase Hosting
+
+The same app also ships as an installable PWA from the Expo web build:
+**<https://lccb-scanly.web.app>** (Firebase project `lccb-scanly`, Spark plan).
+The PWA and the native app share one codebase and talk to the same Express API
+and Supabase project — Firebase only hosts the static files.
+
+### 5.1 Build
+
+`mobile/.env` must hold the production API URL before building, because Expo
+inlines `EXPO_PUBLIC_*` values at build time:
+
+```text
+EXPO_PUBLIC_API_URL=https://lacoqr-api.onrender.com/api
+```
+
+```bash
+cd mobile
+npm run build:web        # expo export -p web + web/post-export.js
+```
+
+`web/post-export.js` writes `manifest.webmanifest`, copies the icons, generates
+`sw.js` with a precache list of the build output, and injects the
+service-worker registration into `index.html`. It only touches `dist/`, so the
+native app is unaffected.
+
+It also injects `window.__SCANLY_API_URL__` into `dist/index.html` from
+`mobile/.env`; `client.js` prefers that value, so a hosting-only redeploy can
+repoint the PWA without rebuilding. The **Server** link under the sign-in
+buttons overrides it per device (stored in `localStorage` on web).
+
+### 5.2 Deploy
+
+```bash
+cd mobile
+npx firebase-tools login          # once per machine
+npm run deploy:pwa                # build:web + firebase deploy --only hosting
+```
+
+The script pins `--project lccb-scanly`, so a stale `firebase use` selection
+cannot send the build to another project. Render's free plan sleeps after ~15
+minutes; the first request after that can take up to a minute, and the app
+retries once with a 60-second budget before reporting the server unreachable.
+
+`firebase.json` points Hosting at `dist/`, rewrites every path to `index.html`
+(Expo Router is a client-side SPA), and sets immutable caching for
+`/_expo/static/**`. Do **not** add `**/node_modules/**` to `ignore` — the
+exported icon fonts live under `dist/assets/node_modules/`.
+
+### 5.3 Allow the new origin (required)
+
+1. **Render → `lacoqr-api` → Environment → `CORS_ORIGIN`** — append
+   `https://lccb-scanly.web.app` to the comma-separated list:
+
+   ```text
+   CORS_ORIGIN=https://<dashboard>.vercel.app,https://*.vercel.app,https://lccb-scanly.web.app
+   ```
+
+   Without it the browser blocks every API call from the PWA (the health probe
+   returns no `Access-Control-Allow-Origin` for that origin).
+
+2. **Supabase → Authentication → URL Configuration → Redirect URLs** — add:
+
+   ```text
+   https://lccb-scanly.web.app
+   https://lccb-scanly.web.app/**
+   ```
+
+   Without it *Continue with Google* fails on the PWA. School ID + birthdate
+   sign-in works either way.
+
+### 5.4 Install it on a phone
+
+Open <https://lccb-scanly.web.app> in Chrome (Android) or Safari (iOS), then
+**Add to Home Screen**. Camera scanning and geolocation require the HTTPS
+origin, so they work from the installed PWA. Offline, the app shell and cached
+screens open, but tokens and check-ins need the API — rotating codes are
+30-second server-side tokens by design.
+
+---
+
+## 6. Post-deploy smoke test
 
 Run these against the live API (replace the token after signing in):
 
@@ -166,9 +247,17 @@ And on a phone:
 2. Rotating QR appears and refreshes every 30 seconds.
 3. Organizer scans it; the attendance row appears in the dashboard live view.
 
+And on the PWA (<https://lccb-scanly.web.app>):
+
+1. Chrome DevTools → Application → Manifest is valid and **Service Workers**
+   shows `sw.js` activated.
+2. DevTools → Network → **Offline** → reload: the app shell still renders.
+3. On a phone over HTTPS: sign in, scan with the camera, and check in with
+   location; both prompts appear (they need a secure origin).
+
 ---
 
-## 6. Secrets and cost
+## 7. Secrets and cost
 
 - Never commit `.env`. Render and Vercel hold the values; the repo holds only
   `.env.example` files.

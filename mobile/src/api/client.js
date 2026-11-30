@@ -26,13 +26,20 @@ export function normalizeApiBase(value) {
   return base;
 }
 
+// The hosted PWA receives its API URL at runtime (web/post-export.js injects
+// window.__SCANLY_API_URL__), so the deployed site can be repointed without
+// rebuilding the JS bundle.
+const RUNTIME_BASE = normalizeApiBase(
+  typeof globalThis !== "undefined" ? globalThis.__SCANLY_API_URL__ : ""
+);
+
 const ENV_BASE = normalizeApiBase(process.env.EXPO_PUBLIC_API_URL);
 
 // An Android emulator reaches the host machine through 10.0.2.2, not localhost.
 const FALLBACK_BASE =
   Platform.OS === "android" ? "http://10.0.2.2:3000/api" : "http://localhost:3000/api";
 
-let apiBase = ENV_BASE || FALLBACK_BASE;
+let apiBase = RUNTIME_BASE || ENV_BASE || FALLBACK_BASE;
 let session = null;
 
 export function getApiBase() {
@@ -206,14 +213,26 @@ async function refreshSession() {
   }
 }
 
-async function fetchWithTimeout(url, options) {
+const REQUEST_TIMEOUT_MS = 15000;
+// Render's free plan sleeps after ~15 minutes and can take up to a minute to
+// wake, which is longer than a normal request budget.
+const COLD_START_TIMEOUT_MS = 60000;
+
+async function fetchWithTimeout(url, options, timeoutMs = REQUEST_TIMEOUT_MS) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(url, { ...options, signal: controller.signal });
   } finally {
     clearTimeout(timer);
   }
+}
+
+function unreachableError() {
+  return new ApiError(
+    `Can't reach the server at ${apiBase}. Check the Server URL and that the API is running.`,
+    0
+  );
 }
 
 async function request(path, { method = "GET", body, auth = true } = {}, retry = true) {
@@ -223,18 +242,24 @@ async function request(path, { method = "GET", body, auth = true } = {}, retry =
     headers.Authorization = `Bearer ${session.access_token}`;
   }
 
+  const init = {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  };
+
   let response;
   try {
-    response = await fetchWithTimeout(`${apiBase}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-  } catch {
-    throw new ApiError(
-      `Can't reach the server at ${apiBase}. Check the Server URL and that the API is running.`,
-      0
-    );
+    response = await fetchWithTimeout(`${apiBase}${path}`, init);
+  } catch (err) {
+    // Only a timeout gets the cold-start retry. CORS, DNS and offline failures
+    // reject immediately, so the error is reported without a long wait.
+    if (err?.name !== "AbortError") throw unreachableError();
+    try {
+      response = await fetchWithTimeout(`${apiBase}${path}`, init, COLD_START_TIMEOUT_MS);
+    } catch {
+      throw unreachableError();
+    }
   }
 
   if (response.status === 401 && auth && retry) {

@@ -16,7 +16,7 @@ phone is at the event.
 | --- | --- | --- |
 | `backend/` | Express REST API over Supabase | All clients |
 | `frontend/` | React + Vite web dashboard | Superadmin, Admin |
-| `mobile/` | Expo / React Native app (Expo Go) | Student, Organizer |
+| `mobile/` | Expo / React Native app (Expo Go) + installable PWA on Firebase Hosting | Student, Organizer |
 | `supabase/` | PostgreSQL schema, RLS policies, seed data | Developers |
 | `docs/` | Analysis, data model, folder guide | Developers |
 
@@ -140,7 +140,7 @@ npm run seed         # seed Supabase or the local dev database
 ## Documentation
 
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — deploying the API to Render, the
-  dashboard to Vercel, and the app with Expo EAS.
+  dashboard to Vercel, the app with Expo EAS, and the PWA to Firebase Hosting.
 - [`docs/PROJECT_ANALYSIS.md`](docs/PROJECT_ANALYSIS.md) — requirements extracted
   from the proposal and the proposed build plan.
 - [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) — entities, ERD, data dictionary,
@@ -167,5 +167,5 @@ npm run seed         # seed Supabase or the local dev database
 | Supabase schema + RLS | Implemented, including `superadmin` (`0003`), the sign-up approval column (`0005`) and venue geofencing (`0006`) |
 | Express API | Implemented (auth, onboarding, approval, tokens, scans, geofence, events, reports, health) and connected to Supabase |
 | Web dashboard | Login, dashboard, students search, approvals queue, events, and Create Event (draggable venue pin on an OpenStreetMap + fence radius) use real API data; Reports and Settings still use demo data |
-| Mobile app | Student and organizer flows run on the real API: student/organizer Google sign-up, approval wait, password reset by emailed code, rotating QR, self check-in with a location check, gatekeeper scan, events, history, profile |
+| Mobile app | Student and organizer flows run on the real API: student/organizer Google sign-up, approval wait, password reset by emailed code, rotating QR, self check-in with a location check, gatekeeper scan, events, history, profile. The same build also ships as an installable, offline-capable PWA at `https://lccb-scanly.web.app` (Firebase Hosting). |
 | Local mode | `DATA_MODE=local` still works for API/web development with `backend/data/local-db.json` |

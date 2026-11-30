@@ -203,6 +203,17 @@ export default function LoginScreen() {
               style={styles.google}
             />
 
+            <Pressable
+              onPress={() => setServerOpen(true)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Change server URL"
+              style={styles.serverLink}
+            >
+              <Ionicons name="server-outline" size={13} color={colors.muted} />
+              <Text style={styles.serverLinkText}>Server</Text>
+            </Pressable>
+
             <View style={styles.signupCard}>
               <Text style={styles.signupTitle}>New to Scanly?</Text>
               <Text style={styles.signupHint}>
@@ -236,6 +247,7 @@ export default function LoginScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
       <ServerSheet
+        key={serverOpen ? "open" : "closed"}
         visible={serverOpen}
         current={apiBase}
         onClose={() => setServerOpen(false)}
@@ -452,6 +464,20 @@ const styles = StyleSheet.create({
   },
   google: {
     marginBottom: 12,
+  },
+  serverLink: {
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    marginBottom: 4,
+  },
+  serverLinkText: {
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    color: colors.muted,
   },
   signupCard: {
     marginTop: 10,

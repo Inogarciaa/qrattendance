@@ -32,9 +32,7 @@
     },
     "web": {
       "favicon": "./assets/favicon.png",
-      "output": {
-        "template": "./web/template.html"
-      },
+      "output": "static",
       "manifest": {
         "name": "Scanly",
         "short_name": "Scanly",
