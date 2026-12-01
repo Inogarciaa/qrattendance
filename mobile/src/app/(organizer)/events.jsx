@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -19,6 +19,7 @@ import { ScreenHeader } from "../../components/ScreenHeader";
 import { DotStat } from "../../components/Stat";
 import { StatusBadge } from "../../components/StatusBadge";
 import { useApp } from "../../context/AppContext";
+import { supabase, supabaseConfigured } from "../../lib/supabase";
 import { colors, fonts, radius, spacing } from "../../theme/tokens";
 
 const FILTERS = [
@@ -37,6 +38,49 @@ export default function OrganizerEventsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState("all");
   const [error, setError] = useState("");
+
+  // Real-time subscription for live attendance updates across all events
+  useEffect(() => {
+    if (!supabaseConfigured) return;
+
+    const channel = supabase
+      .channel("attendance-all-events")
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "attendance",
+        },
+        (payload) => {
+          const newAttendance = payload.new;
+          // Update local event counts optimistically
+          setEvents((list) =>
+            list.map((item) =>
+              item.id === newAttendance.event_id
+                ? {
+                    ...item,
+                    present: item.present + (newAttendance.status === "present" ? 1 : 0),
+                    late: item.late + (newAttendance.status === "late" ? 1 : 0),
+                    // absent is derived from enrolled - present - late
+                    absent: Math.max(
+                      0,
+                      (item.enrolled || 0) -
+                        (item.present + (newAttendance.status === "present" ? 1 : 0)) -
+                        (item.late + (newAttendance.status === "late" ? 1 : 0))
+                    ),
+                  }
+                : item
+            )
+          );
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   const load = useCallback(async () => {
     try {

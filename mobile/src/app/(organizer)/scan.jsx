@@ -28,6 +28,7 @@ import { DotStat } from "../../components/Stat";
 import { StatusBadge } from "../../components/StatusBadge";
 import { formatTimestamp } from "../../lib/format";
 import * as haptics from "../../lib/haptics";
+import { supabase, supabaseConfigured } from "../../lib/supabase";
 import { colors, fonts, radius, spacing } from "../../theme/tokens";
 
 /**
@@ -53,6 +54,7 @@ export default function OrganizerScanScreen({ tempAccess = false }) {
 
   const scanLock = useRef(false);
   const errorTimer = useRef(null);
+  const channelRef = useRef(null);
 
   const paramId = typeof eventId === "string" && eventId ? eventId : null;
 
@@ -102,6 +104,55 @@ export default function OrganizerScanScreen({ tempAccess = false }) {
   // dismisses it so the picker is shown instead of snapping back.
   const activeId = manualId ?? (paramId && paramId !== dismissedParam ? paramId : null);
   const event = activeId ? events.find((item) => item.id === activeId) || null : null;
+
+  // Real-time subscription for live attendance updates
+  useEffect(() => {
+    if (!supabaseConfigured || !event) return;
+
+    const channel = supabase
+      .channel(`attendance-${event.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "attendance",
+          filter: `event_id=eq.${event.id}`,
+        },
+        (payload) => {
+          const newAttendance = payload.new;
+          // Update local event counts optimistically
+          setEvents((list) =>
+            list.map((item) =>
+              item.id === event.id
+                ? {
+                    ...item,
+                    present: item.present + (newAttendance.status === "present" ? 1 : 0),
+                    late: item.late + (newAttendance.status === "late" ? 1 : 0),
+                    // absent is derived from enrolled - present - late
+                    absent: Math.max(
+                      0,
+                      (item.enrolled || 0) -
+                        (item.present + (newAttendance.status === "present" ? 1 : 0)) -
+                        (item.late + (newAttendance.status === "late" ? 1 : 0))
+                    ),
+                  }
+                : item
+            )
+          );
+        }
+      )
+      .subscribe();
+
+    channelRef.current = channel;
+
+    return () => {
+      if (channelRef.current) {
+        supabase.removeChannel(channelRef.current);
+        channelRef.current = null;
+      }
+    };
+  }, [event]);
 
   const showError = useCallback(async (message) => {
     setScanError(message);
