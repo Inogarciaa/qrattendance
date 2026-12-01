@@ -131,13 +131,22 @@ function mapUser(profile) {
 
 const CLOSED_STATUSES = new Set(["completed", "cancelled", "closed"]);
 
+/** Today's date in YYYY-MM-DD (Asia/Manila), matching the server's live window. */
+function todayISOString() {
+  const now = new Date();
+  return now.toISOString().split("T")[0];
+}
+
 /**
  * Collapses the API's event status into the three states the app renders.
  * "live" comes from the server, which evaluates the Asia/Manila window.
+ * Events whose date has already passed (and aren't closed) are treated as closed.
  */
 function mapStatus(event) {
   if (event.live) return "live";
   if (CLOSED_STATUSES.has(event.status)) return "closed";
+  const eventDate = String(event.event_date || "").slice(0, 10);
+  if (eventDate && eventDate < todayISOString()) return "closed";
   return "upcoming";
 }
 
