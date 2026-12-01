@@ -24,21 +24,10 @@ import { homeRouteFor } from "../lib/routes";
 import { colors, fonts, radius, shadow, spacing } from "../theme/tokens";
 
 export default function LoginScreen() {
-  const {
-    user,
-    accountStatus,
-    signInWithEmail,
-    signInWithGoogle,
-    apiBase,
-    updateApiBase,
-  } = useApp();
+  const { user, accountStatus, signInWithGoogle, apiBase, updateApiBase } = useApp();
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [pending, setPending] = useState(false);
   const [googlePending, setGooglePending] = useState(false);
   const [error, setError] = useState("");
   const [serverOpen, setServerOpen] = useState(false);
@@ -50,27 +39,6 @@ export default function LoginScreen() {
   if (user) {
     return <Redirect href={homeRouteFor(user)} />;
   }
-
-  const handleSignIn = async () => {
-    if (pending) return;
-
-    if (!email.trim() || !password) {
-      setError("Enter your email and password.");
-      return;
-    }
-
-    setPending(true);
-    setError("");
-
-    try {
-      const account = await signInWithEmail({ email: email.trim(), password });
-      router.replace(homeRouteFor(account));
-    } catch (err) {
-      setError(err?.message || "Could not sign in.");
-    } finally {
-      setPending(false);
-    }
-  };
 
   const handleGoogle = async (role = null) => {
     if (googlePending) return;
@@ -116,63 +84,8 @@ export default function LoginScreen() {
           <View style={[styles.sheet, { paddingBottom: insets.bottom + 32 }]}>
             <Text style={styles.title}>Sign in</Text>
             <Text style={styles.subtitle}>
-              Sign in with your email, or continue with Google.
+              Continue with Google to access your Scanly account.
             </Text>
-
-            {/* Email & Password */}
-            <Text style={styles.label}>Email</Text>
-            <View style={styles.inputWrap}>
-              <Ionicons name="mail-outline" size={18} color={colors.muted} />
-              <TextInput
-                value={email}
-                onChangeText={setEmail}
-                placeholder="Enter your email"
-                placeholderTextColor="#94a3b8"
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="email"
-                keyboardType="email-address"
-                returnKeyType="next"
-                style={styles.input}
-              />
-            </View>
-
-            <Text style={styles.label}>Password</Text>
-            <View style={styles.inputWrap}>
-              <Ionicons name="lock-closed-outline" size={18} color={colors.muted} />
-              <TextInput
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Your password"
-                placeholderTextColor="#94a3b8"
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="current-password"
-                secureTextEntry={!showPassword}
-                returnKeyType="go"
-                onSubmitEditing={handleSignIn}
-                style={styles.input}
-              />
-              <Pressable
-                onPress={() => setShowPassword((value) => !value)}
-                hitSlop={10}
-                accessibilityLabel={showPassword ? "Hide password" : "Show password"}
-              >
-                <Ionicons
-                  name={showPassword ? "eye-off-outline" : "eye-outline"}
-                  size={18}
-                  color={colors.muted}
-                />
-              </Pressable>
-            </View>
-
-            <Pressable
-              onPress={() => router.push("/forgot-password")}
-              hitSlop={8}
-              style={styles.forgot}
-            >
-              <Text style={styles.forgotText}>Forgot password?</Text>
-            </Pressable>
 
             {error ? (
               <View style={styles.error} accessibilityRole="alert">
@@ -180,19 +93,6 @@ export default function LoginScreen() {
                 <Text style={styles.errorText}>{error}</Text>
               </View>
             ) : null}
-
-            <Button
-              label="Sign in"
-              onPress={handleSignIn}
-              loading={pending}
-              style={styles.submit}
-            />
-
-            <View style={styles.dividerRow}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>or</Text>
-              <View style={styles.dividerLine} />
-            </View>
 
             <Button
               label="Sign in with Google"
@@ -203,16 +103,11 @@ export default function LoginScreen() {
               style={styles.google}
             />
 
-            <Pressable
-              onPress={() => setServerOpen(true)}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Change server URL"
-              style={styles.serverLink}
-            >
-              <Ionicons name="server-outline" size={13} color={colors.muted} />
-              <Text style={styles.serverLinkText}>Server</Text>
-            </Pressable>
+            <View style={styles.dividerRow}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.dividerText}>or</Text>
+              <View style={styles.dividerLine} />
+            </View>
 
             <View style={styles.signupCard}>
               <Text style={styles.signupTitle}>New to Scanly?</Text>
@@ -243,6 +138,17 @@ export default function LoginScreen() {
                 />
               </View>
             </View>
+
+            <Pressable
+              onPress={() => setServerOpen(true)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Change server URL"
+              style={styles.serverLink}
+            >
+              <Ionicons name="server-outline" size={13} color={colors.muted} />
+              <Text style={styles.serverLinkText}>Server</Text>
+            </Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -390,13 +296,6 @@ const styles = StyleSheet.create({
     color: colors.muted,
     marginTop: 6,
   },
-  label: {
-    fontFamily: fonts.semibold,
-    fontSize: 12.5,
-    color: colors.text,
-    marginBottom: 6,
-    marginLeft: 2,
-  },
   inputWrap: {
     flexDirection: "row",
     alignItems: "center",
@@ -416,17 +315,6 @@ const styles = StyleSheet.create({
     color: colors.text,
     height: "100%",
   },
-  forgot: {
-    alignSelf: "flex-end",
-    marginTop: -6,
-    marginBottom: 10,
-    paddingVertical: 4,
-  },
-  forgotText: {
-    fontFamily: fonts.semibold,
-    fontSize: 12.5,
-    color: colors.brand,
-  },
   error: {
     flexDirection: "row",
     alignItems: "center",
@@ -442,9 +330,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
     color: colors.red,
-  },
-  submit: {
-    marginTop: 6,
   },
   dividerRow: {
     flexDirection: "row",
