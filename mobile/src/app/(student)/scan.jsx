@@ -22,6 +22,9 @@ import { captureLocationFix, LOCATION_ERROR_MESSAGES } from "../../lib/location"
 import * as haptics from "../../lib/haptics";
 import { colors, fonts, radius, spacing } from "../../theme/tokens";
 
+// Polling interval for live events (30 seconds)
+const LIVE_EVENTS_POLL_INTERVAL = 30000;
+
 export default function StudentScanScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -35,6 +38,7 @@ export default function StudentScanScreen() {
 
   const scanLock = useRef(false);
   const noticeTimer = useRef(null);
+  const pollTimerRef = useRef(null);
 
   const [lineY] = useState(() => new Animated.Value(0));
 
@@ -66,20 +70,34 @@ export default function StudentScanScreen() {
     []
   );
 
+  const fetchAndSetLiveEvents = useCallback(async () => {
+    try {
+      const events = await getEvents();
+      setLiveEvents(events.filter((event) => event.live));
+    } catch {
+      setLiveEvents([]);
+    }
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      getEvents()
-        .then((events) => {
-          if (active) setLiveEvents(events.filter((event) => event.live));
-        })
-        .catch(() => {
-          if (active) setLiveEvents([]);
-        });
+      fetchAndSetLiveEvents().then(() => {
+        if (!active) return;
+        // Start polling for live events updates
+        pollTimerRef.current = setInterval(() => {
+          if (active) fetchAndSetLiveEvents();
+        }, LIVE_EVENTS_POLL_INTERVAL);
+      });
+
       return () => {
         active = false;
+        if (pollTimerRef.current) {
+          clearInterval(pollTimerRef.current);
+          pollTimerRef.current = null;
+        }
       };
-    }, [])
+    }, [fetchAndSetLiveEvents])
   );
 
   const showNotice = async (message) => {

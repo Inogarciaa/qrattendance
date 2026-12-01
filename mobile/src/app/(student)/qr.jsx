@@ -18,15 +18,20 @@ import { Avatar } from "../../components/Avatar";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { CountdownRing } from "../../components/CountdownRing";
+import { StatusBadge } from "../../components/StatusBadge";
 import { useApp } from "../../context/AppContext";
 import { useQrToken } from "../../hooks/useQrToken";
-import { formatClock, formatDateTime } from "../../lib/format";
+import { formatClock, formatDateTime, formatEventDate } from "../../lib/format";
 import { colors, fonts, radius, shadow, spacing } from "../../theme/tokens";
+
+// Polling interval for live events (30 seconds)
+const LIVE_EVENTS_POLL_INTERVAL = 30000;
 
 export default function StudentQrScreen() {
   const { user } = useApp();
   const insets = useSafeAreaInsets();
   const [liveEvents, setLiveEvents] = useState([]);
+  const [upcomingEvents, setUpcomingEvents] = useState([]);
   const [grants, setGrants] = useState([]);
   const [eventsError, setEventsError] = useState("");
   const [requestBusyId, setRequestBusyId] = useState("");
@@ -37,6 +42,19 @@ export default function StudentQrScreen() {
   const previousBrightness = useRef(null);
   const startedRef = useRef(false);
   const hasCode = Boolean(token);
+  const pollTimerRef = useRef(null);
+
+  const fetchAndSetEvents = useCallback(async () => {
+    try {
+      const [events, grantsList] = await Promise.all([getEvents(), getOrganizingEvents()]);
+      setLiveEvents(events.filter((event) => event.live));
+      setUpcomingEvents(events.filter((event) => event.status === "upcoming"));
+      setGrants(grantsList);
+      setEventsError("");
+    } catch (err) {
+      setEventsError(err?.message || "Could not load events.");
+    }
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -46,21 +64,22 @@ export default function StudentQrScreen() {
       }
 
       let active = true;
-      Promise.all([getEvents(), getOrganizingEvents()])
-        .then(([events, grantsList]) => {
-          if (!active) return;
-          setLiveEvents(events.filter((event) => event.live));
-          setGrants(grantsList);
-          setEventsError("");
-        })
-        .catch((err) => {
-          if (active) setEventsError(err?.message || "Could not load events.");
-        });
+      fetchAndSetEvents().then(() => {
+        if (!active) return;
+        // Start polling for live events updates
+        pollTimerRef.current = setInterval(() => {
+          if (active) fetchAndSetEvents();
+        }, LIVE_EVENTS_POLL_INTERVAL);
+      });
 
       return () => {
         active = false;
+        if (pollTimerRef.current) {
+          clearInterval(pollTimerRef.current);
+          pollTimerRef.current = null;
+        }
       };
-    }, [generate])
+    }, [fetchAndSetEvents, generate])
   );
 
   useFocusEffect(
@@ -304,6 +323,58 @@ export default function StudentQrScreen() {
             );
           })
         )}
+
+        {/* Upcoming Events Section */}
+        <View style={styles.sectionRow}>
+          <Text style={styles.sectionTitle}>Upcoming Events</Text>
+          <Text style={styles.sectionCount}>{upcomingEvents.length}</Text>
+        </View>
+
+        {upcomingEvents.length === 0 ? (
+          <Card style={styles.emptyCard}>
+            <Ionicons name="calendar-outline" size={20} color={colors.muted} />
+            <Text style={styles.emptyText}>
+              {eventsError || "No upcoming events at the moment."}
+            </Text>
+          </Card>
+        ) : (
+          upcomingEvents.map((event) => {
+            const pending = event.myRequest?.status === "pending";
+            const busy = requestBusyId === event.id;
+
+            return (
+              <Card key={event.id} style={styles.upcomingEvent} padded={false}>
+                <View style={styles.upcomingAccent} />
+                <View style={styles.upcomingBody}>
+                  <View style={styles.upcomingTopRow}>
+                    <Text style={styles.upcomingTitle} numberOfLines={1}>
+                      {event.title}
+                    </Text>
+                    <StatusBadge status="upcoming" />
+                  </View>
+                  <Text style={styles.upcomingMeta} numberOfLines={1}>
+                    {event.venue} · {formatEventDate(event.dateISO)} at {formatClock(event.startTime)}
+                  </Text>
+
+                  <Pressable
+                    onPress={() => toggleRequest(event)}
+                    hitSlop={6}
+                    disabled={busy}
+                    style={({ pressed }) => pressed && { opacity: 0.6 }}
+                  >
+                    <Text style={styles.upcomingAction}>
+                      {busy
+                        ? "Working…"
+                        : pending
+                          ? "Request sent · tap to cancel"
+                          : "Request to organize"}
+                    </Text>
+                  </Pressable>
+                </View>
+              </Card>
+            );
+          })
+        )}
       </ScrollView>
     </View>
   );
@@ -536,5 +607,47 @@ const styles = StyleSheet.create({
   },
   grantButton: {
     marginTop: 12,
+  },
+  upcomingEvent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 14,
+    paddingRight: 14,
+    paddingLeft: 0,
+    marginBottom: 10,
+    overflow: "hidden",
+  },
+  upcomingAccent: {
+    width: 4,
+    alignSelf: "stretch",
+    backgroundColor: colors.amber,
+    borderTopRightRadius: 4,
+    borderBottomRightRadius: 4,
+  },
+  upcomingBody: {
+    flex: 1,
+  },
+  upcomingTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  upcomingTitle: {
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+    color: colors.text,
+  },
+  upcomingMeta: {
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    color: colors.muted,
+    marginTop: 2,
+  },
+  upcomingAction: {
+    fontFamily: fonts.semibold,
+    fontSize: 12,
+    color: colors.brand,
+    marginTop: 4,
   },
 });
