@@ -78,7 +78,7 @@ export default function SearchOrganizersPage() {
             <input
               id="query"
               type="text"
-              placeholder="e.g. Rafael, 2024-0345, or SBIT"
+              placeholder="Enter name, id number, or department"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
