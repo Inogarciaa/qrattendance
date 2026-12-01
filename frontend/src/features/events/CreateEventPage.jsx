@@ -607,7 +607,8 @@ export default function CreateEventPage({ toast }) {
                   onChange={() => toggle("programs", program.id)}
                 />
                 <span>
-                  {program.code} <small>{program.name}</small>
+                  {program.code}
+                  {program.name && program.name !== program.code ? <small>{program.name}</small> : null}
                 </span>
               </label>
             ))}
