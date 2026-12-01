@@ -340,6 +340,97 @@ router.post("/approvals/approve-all", async (req, res) => {
   return res.json({ success: true, count: pending.length });
 });
 
+/**
+ * Get notifications for current admin user (unread first).
+ */
+router.get("/notifications", async (req, res) => {
+  if (isLocalMode) {
+    return res.json({ notifications: [], unreadCount: 0 });
+  }
+
+  const profileId = req.authUser?.id;
+  const targetRole = String(req.authUser?.role || "admin");
+
+  const { data: notifications, error } = await admin
+    .from("notifications")
+    .select("id, message, type, target_role, is_read, created_at")
+    .or(`target_role.eq.${targetRole},target_user_id.eq.${profileId}`)
+    .order("created_at", { ascending: false });
+
+  if (error) throw error;
+
+  const unreadCount = notifications.filter((n) => !n.is_read).length;
+
+  res.json({ notifications: notifications || [], unreadCount });
+});
+
+/**
+ * Mark a notification as read.
+ */
+router.patch("/notifications/:id/read", async (req, res) => {
+  if (isLocalMode) {
+    return res.json({ success: true });
+  }
+
+  const { error } = await admin
+    .from("notifications")
+    .update({ is_read: true })
+    .eq("id", req.params.id);
+
+  if (error) throw error;
+
+  res.json({ success: true });
+});
+
+/**
+ * Mark all notifications as read for current user.
+ */
+router.patch("/notifications/read-all", async (req, res) => {
+  if (isLocalMode) {
+    return res.json({ success: true });
+  }
+
+  const profileId = req.authUser?.id;
+
+  const { error } = await admin
+    .from("notifications")
+    .update({ is_read: true })
+    .eq("user_id", profileId);
+
+  if (error) throw error;
+
+  res.json({ success: true });
+});
+
+/**
+ * Create a notification (superadmin only).
+ */
+router.post("/notifications", requireRole("superadmin"), async (req, res) => {
+  if (isLocalMode) {
+    return res.status(501).json({ error: "Notifications not available in local mode" });
+  }
+
+  const { type = "system", message, target_role = "admin", target_user_id } = req.body || {};
+  const profileId = req.authUser?.id;
+
+  if (!message) {
+    return res.status(400).json({ error: "Message is required" });
+  }
+
+  const { error } = await admin.from("notifications").insert({
+    user_id: profileId,
+    type,
+    message,
+    target_role,
+    target_user_id: target_user_id || null,
+    is_read: false,
+  });
+
+  if (error) throw error;
+
+  res.json({ success: true });
+});
+
 router.get("/students/:id/attendance", async (req, res) => {
   if (isLocalMode) {
     return res.json({ attendance: [], tally: { present: 0, late: 0, absent: 0 } });

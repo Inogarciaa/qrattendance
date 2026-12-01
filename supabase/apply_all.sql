@@ -542,6 +542,53 @@ create policy officer_group_members_admin on public.officer_group_members
 grant select, insert, update, delete on public.officer_groups to authenticated;
 grant select, insert, delete on public.officer_group_members to authenticated;
 
+-- ===== migrations\0010_notifications.sql =====
+-- Real-time notifications for admin/superadmin users.
+create type notification_type as enum ('admin', 'superadmin', 'system');
+
+create table if not exists public.notifications (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references auth.users(id) on delete set null,
+  type notification_type not null default 'admin',
+  message text not null,
+  is_read boolean not null default false,
+  target_role notification_type not null default 'admin',
+  target_user_id uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists notifications_user_id_idx on public.notifications (user_id);
+create index if not exists notifications_target_role_idx on public.notifications (target_role);
+create index if not exists notifications_is_read_idx on public.notifications (is_read);
+create index if not exists notifications_created_at_idx on public.notifications (created_at desc);
+
+alter table public.notifications enable row level security;
+
+drop policy if exists notifications_user_select on public.notifications;
+create policy notifications_user_select on public.notifications
+  for select using (user_id = auth.uid());
+
+drop policy if exists notifications_user_update on public.notifications;
+create policy notifications_user_update on public.notifications
+  for update using (user_id = auth.uid());
+
+drop policy if exists notifications_superadmin_select on public.notifications;
+create policy notifications_superadmin_select on public.notifications
+  for select using (
+    auth.uid() in (select id from public.profiles where role = 'superadmin')
+  );
+
+drop policy if exists notifications_superadmin_delete on public.notifications;
+create policy notifications_superadmin_delete on public.notifications
+  for delete using (
+    auth.uid() in (select id from public.profiles where role = 'superadmin')
+  );
+
+grant select on public.notifications to authenticated;
+grant update on public.notifications to authenticated;
+grant delete on public.notifications to authenticated;
+grant insert on public.notifications to authenticated;
+
 
 -- ===== seed.sql =====
 insert into public.programs (code, name) values

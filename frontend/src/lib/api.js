@@ -182,6 +182,26 @@ export function approveAllPendingAccounts() {
   return request("/admin/approvals/approve-all", { method: "POST" });
 }
 
+/** Get notifications for current admin/superadmin user. */
+export function fetchNotifications() {
+  return request("/admin/notifications");
+}
+
+/** Mark a notification as read. */
+export function markNotificationRead(id) {
+  return request(`/admin/notifications/${id}/read`, { method: "PATCH" });
+}
+
+/** Mark all notifications as read. */
+export function markAllNotificationsRead() {
+  return request("/admin/notifications/read-all", { method: "PATCH" });
+}
+
+/** Create a notification (superadmin only). */
+export function createNotification({ type = "system", message, target_role = "admin", target_user_id }) {
+  return request("/admin/notifications", { method: "POST", body: { type, message, target_role, target_user_id } });
+}
+
 export function fetchStudentAttendance(id) {
   return request(`/admin/students/${id}/attendance`);
 }

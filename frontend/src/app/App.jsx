@@ -14,7 +14,15 @@ import SearchOrganizersPage from "../features/organizers/SearchOrganizersPage";
 import ReportsPage from "../features/reports/ReportsPage";
 import SearchStudentsPage from "../features/students/SearchStudentsPage";
 import SettingsPage from "../features/settings/SettingsPage";
-import { clearSession, fetchMe, loadSession, registerAdminWithGoogle } from "../lib/api";
+import {
+  clearSession,
+  fetchMe,
+  loadSession,
+  registerAdminWithGoogle,
+  fetchNotifications,
+  markNotificationRead,
+  markAllNotificationsRead,
+} from "../lib/api";
 import {
   clearGoogleSession,
   clearPendingAdminGoogle,
@@ -38,6 +46,61 @@ const GENERAL_NAV = [
   { label: "Settings", icon: "set" },
 ];
 
+function NotificationDropdown({ notifications, unreadCount, onMarkRead, onMarkAllRead, onClose }) {
+  if (notifications.length === 0) {
+    return (
+      <div className="notif-dropdown empty">
+        <Icon name="bel" className="empty-icon" />
+        <p>No notifications</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="notif-dropdown">
+      <div className="notif-header">
+        <h3>Notifications</h3>
+        {unreadCount > 0 && (
+          <button
+            type="button"
+            className="btn sm"
+            onClick={onMarkAllRead}
+            aria-label="Mark all as read"
+          >
+            Mark all read
+          </button>
+        )}
+      </div>
+      <div className="notif-list">
+        {notifications.map((n) => (
+          <button
+            key={n.id}
+            type="button"
+            className={`notif-item${!n.is_read ? " unread" : ""}`}
+            onClick={() => {
+              if (!n.is_read) onMarkRead(n.id);
+              onClose();
+            }}
+          >
+            <div className="notif-content">
+              <p className="notif-message">{n.message}</p>
+              <span className="notif-time">
+                {new Date(n.created_at).toLocaleString(undefined, {
+                  month: "short",
+                  day: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </span>
+            </div>
+            {!n.is_read && <span className="notif-dot" aria-hidden="true" />}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [session, setSession] = useState(() => loadSession());
   const [user, setUser] = useState(() => loadSession()?.user ?? null);
@@ -50,6 +113,11 @@ export default function App() {
     hasPendingAdminGoogle() ? { status: "working" } : null
   );
   const googleAttempted = useRef(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
+  const notifDropdownRef = useRef(null);
 
   // Finishes the Google admin request after the OAuth redirect comes back.
   useEffect(() => {
@@ -125,6 +193,113 @@ export default function App() {
     setSidebarOpen(false);
   };
 
+  // Load initial notifications
+  useEffect(() => {
+    if (session?.access_token && !notificationsLoading) {
+      setNotificationsLoading(true);
+      fetchNotifications()
+        .then(({ notifications: notifs, unreadCount: count }) => {
+          setNotifications(notifs || []);
+          setUnreadCount(count || 0);
+        })
+        .catch(() => {
+          setNotifications([]);
+          setUnreadCount(0);
+        })
+        .finally(() => setNotificationsLoading(false));
+    }
+  }, [session, notificationsLoading]);
+
+  // Subscribe to real-time notifications via Supabase Realtime
+  useEffect(() => {
+    if (!session?.access_token) return;
+
+    let subscription = null;
+    let cancelled = false;
+
+    (async () => {
+      const { supabaseConfigured, getClient } = await import("../lib/supabase");
+      if (!supabaseConfigured) return;
+
+      const client = await getClient();
+      if (!client) return;
+
+      // Subscribe to notifications table changes for current user's role
+      const targetRole = user?.role === "superadmin" ? "superadmin" : "admin";
+      const profileId = user?.id;
+
+      subscription = client
+        .channel("notifications")
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "notifications",
+            // Filter for notifications targeted at this user's role or user specifically
+            filter: `target_role=eq.${targetRole}`,
+          },
+          (payload) => {
+            if (cancelled) return;
+
+            if (payload.eventType === "INSERT") {
+              const newNotif = payload.new;
+              // Check if notification is for current user (either by role or specific user)
+              const isForUser = newNotif.target_role === targetRole ||
+                newNotif.target_user_id === profileId;
+
+              if (isForUser) {
+                setNotifications((prev) => [newNotif, ...prev]);
+                setUnreadCount((prev) => prev + 1);
+              }
+            } else if (payload.eventType === "UPDATE") {
+              const updatedNotif = payload.new;
+              setNotifications((prev) =>
+                prev.map((n) =>
+                  n.id === updatedNotif.id ? { ...n, ...updatedNotif } : n
+                )
+              );
+              // Recalculate unread count
+              setNotifications((prev) => {
+                const count = prev.filter((n) => !n.is_read).length;
+                setUnreadCount(count);
+                return prev;
+              });
+            } else if (payload.eventType === "DELETE") {
+              const deletedId = payload.old.id;
+              setNotifications((prev) => {
+                const filtered = prev.filter((n) => n.id !== deletedId);
+                const count = filtered.filter((n) => !n.is_read).length;
+                setUnreadCount(count);
+                return filtered;
+              });
+            }
+          }
+        )
+        .subscribe();
+    })();
+
+    return () => {
+      cancelled = true;
+      if (subscription) {
+        subscription.unsubscribe();
+      }
+    };
+  }, [session, user?.role, user?.id]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (notifDropdownRef.current && !notifDropdownRef.current.contains(event.target)) {
+        setNotifDropdownOpen(false);
+      }
+    }
+    if (notifDropdownOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [notifDropdownOpen]);
+
   // Standalone projector route: /display/<event id>. It skips the dashboard
   // shell so the venue screen only shows the rotating QR.
   const displayMatch = window.location.pathname.match(
@@ -149,18 +324,36 @@ export default function App() {
     setPage("Dashboard");
   };
 
-  const renderNavItem = ({ label, icon }) => (
-    <button
-      type="button"
-      key={label}
-      className={"nav" + (page === label ? " on" : "")}
-      aria-current={page === label ? "page" : undefined}
-      onClick={() => navigate(label)}
-    >
-      <Icon name={icon} />
-      <span>{label}</span>
-    </button>
-  );
+  const renderNavItem = ({ label, icon }) => {
+    // Calculate unread badge count for specific nav items
+    let badgeCount = 0;
+    if (label === "Approvals") {
+      // For Approvals, we could show pending approvals count
+      // For now, show notifications related to approvals
+      badgeCount = notifications.filter(n => !n.is_read && n.type === "admin").length;
+    } else if (label === "Activity") {
+      // For Activity, show system notifications
+      badgeCount = notifications.filter(n => !n.is_read && n.type === "system").length;
+    }
+
+    return (
+      <button
+        type="button"
+        key={label}
+        className={"nav" + (page === label ? " on" : "")}
+        aria-current={page === label ? "page" : undefined}
+        onClick={() => navigate(label)}
+      >
+        <Icon name={icon} />
+        <span>{label}</span>
+        {badgeCount > 0 && (
+          <span className="nav-badge" aria-label={`${badgeCount} unread notifications`}>
+            {badgeCount > 9 ? "9+" : badgeCount}
+          </span>
+        )}
+      </button>
+    );
+  };
 
   if (!session || !user) {
     if (checkingSession) {
@@ -289,6 +482,47 @@ export default function App() {
           >
             <Icon name="mnu" />
           </button>
+
+          {/* Notification Bell */}
+          <div className="notif-bell-wrapper" ref={notifDropdownRef}>
+            <button
+              type="button"
+              className="ib notif-bell"
+              aria-label={unreadCount > 0 ? `${unreadCount} unread notifications` : "Notifications"}
+              onClick={(event) => {
+                event.stopPropagation();
+                setNotifDropdownOpen(!notifDropdownOpen);
+              }}
+            >
+              <Icon name="bel" className={unreadCount > 0 ? "has-unread" : ""} />
+              {unreadCount > 0 && (
+                <span className="notif-badge" aria-hidden="true">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </button>
+
+            {notifDropdownOpen && (
+              <NotificationDropdown
+                notifications={notifications}
+                unreadCount={unreadCount}
+                onMarkRead={async (id) => {
+                  await markNotificationRead(id);
+                  setNotifications((prev) =>
+                    prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
+                  );
+                  setUnreadCount((prev) => Math.max(0, prev - 1));
+                }}
+                onMarkAllRead={async () => {
+                  await markAllNotificationsRead();
+                  setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+                  setUnreadCount(0);
+                }}
+                onClose={() => setNotifDropdownOpen(false)}
+              />
+            )}
+          </div>
+
           <div className="me">
             <span className="role-pill">{user.role}</span>
           </div>
