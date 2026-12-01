@@ -440,9 +440,22 @@ export default function CreateEventPage({ toast }) {
             </div>
           ))}
         </dl>
-        <button type="button" className="btn p" onClick={reset}>
-          Create another event
-        </button>
+        <div className="acts" style={{ justifyContent: "center", marginTop: 24 }}>
+          {needsDisplay && (
+            <a
+              className="btn p"
+              href={`/display/${created.id}`}
+              target="_blank"
+              rel="noreferrer"
+              style={{ textDecoration: "none" }}
+            >
+              <Icon name="mon" /> Open live QR display
+            </a>
+          )}
+          <button type="button" className="btn" onClick={reset}>
+            Create another event
+          </button>
+        </div>
       </div>
     );
   }
@@ -821,9 +834,9 @@ export default function CreateEventPage({ toast }) {
           <div className="note">
             <Icon name="inf" />
             <div>
-              The live display terminal unlocks after you create the event. Open
-              it on a projector or TV and the QR code will refresh every 30
-              seconds.
+              After you create the event, open its live display on the projector or
+              TV. The QR code refreshes every 30 seconds and the screen waits on
+              standby until the event starts.
             </div>
           </div>
         </div>

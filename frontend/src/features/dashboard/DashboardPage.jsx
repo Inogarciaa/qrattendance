@@ -502,6 +502,25 @@ export default function DashboardPage({ onNavigate, user, toast }) {
               {live.event.venue} &nbsp;·&nbsp; {timeLabel(live.event.start_time)} –{" "}
               {timeLabel(live.event.end_time)}
             </div>
+            {["self_service", "dual"].includes(live.event.scan_mode) ? (
+              <div style={{ marginTop: 14 }}>
+                <a
+                  href={`/display/${live.event.id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn p"
+                  style={{
+                    background: "rgba(255,255,255,0.18)",
+                    border: "1px solid rgba(255,255,255,0.3)",
+                    color: "white",
+                    textDecoration: "none",
+                    fontSize: 13,
+                  }}
+                >
+                  <Icon name="mon" /> Open Fullscreen Projector QR
+                </a>
+              </div>
+            ) : null}
             <div className="live-kpis">
               <div className="live-kpi">
                 <span className="live-kpi-val"><AnimatedNumber value={live.counts.enrolled} /></span>
@@ -663,6 +682,18 @@ export default function DashboardPage({ onNavigate, user, toast }) {
                   <button type="button" className="db-hero-action" onClick={openLocation}>
                     Change location
                   </button>
+                ) : null}
+                {selectedEvent &&
+                ["self_service", "dual"].includes(selectedEvent.scan_mode) ? (
+                  <a
+                    className="db-hero-action"
+                    href={`/display/${selectedEvent.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ textDecoration: "none" }}
+                  >
+                    Live QR display
+                  </a>
                 ) : null}
                 {isSuperadmin && selectedEvent && (
                   <button

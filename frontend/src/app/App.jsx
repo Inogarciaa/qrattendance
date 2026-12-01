@@ -5,6 +5,7 @@ import ArchivePage from "../features/archive/ArchivePage";
 import ActivityPage from "../features/activity/ActivityPage";
 import CreateEventPage from "../features/events/CreateEventPage";
 import DashboardPage from "../features/dashboard/DashboardPage";
+import DisplayTerminalPage from "../features/display/DisplayTerminalPage";
 import ApprovalsPage from "../features/approvals/ApprovalsPage";
 import EventHistoryPage from "../features/events/EventHistoryPage";
 import LoginPage from "../features/auth/LoginPage";
@@ -123,6 +124,15 @@ export default function App() {
     setPage(nextPage);
     setSidebarOpen(false);
   };
+
+  // Standalone projector route: /display/<event id>. It skips the dashboard
+  // shell so the venue screen only shows the rotating QR.
+  const displayMatch = window.location.pathname.match(
+    /^\/display\/([0-9a-fA-F-]{36})\/?$/
+  );
+  if (displayMatch) {
+    return <DisplayTerminalPage eventId={displayMatch[1]} />;
+  }
 
   const handleLogin = (nextSession) => {
     setSession(nextSession);

@@ -141,6 +141,17 @@ export function fetchLiveDashboard() {
   return request("/dashboard/live");
 }
 
+/**
+ * Rotating projector QR for self-service check-in. The token is valid for the
+ * event's `qr_window_seconds` (30 by default) and is replaced on every call.
+ */
+export function issueDisplayToken(eventId) {
+  return request("/tokens/display", {
+    method: "POST",
+    body: { event_id: eventId },
+  });
+}
+
 export function searchStudents({ q = "", programId = "", status = "" } = {}) {
   const params = new URLSearchParams();
   if (String(q).trim()) params.set("q", String(q).trim());
