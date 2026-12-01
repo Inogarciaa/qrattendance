@@ -71,7 +71,7 @@ export default function StudentScanScreen() {
       let active = true;
       getEvents()
         .then((events) => {
-          if (active) setLiveEvents(events.filter((event) => event.status === "live"));
+          if (active) setLiveEvents(events.filter((event) => event.live));
         })
         .catch(() => {
           if (active) setLiveEvents([]);

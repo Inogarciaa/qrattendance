@@ -29,6 +29,8 @@ const FILTERS = [
   { id: "closed", label: "Closed" },
 ];
 
+// const CLOSED_STATUSES = new Set(["completed", "cancelled", "closed"]);
+
 export default function OrganizerEventsScreen() {
   const { user } = useApp();
   const router = useRouter();
@@ -39,12 +41,12 @@ export default function OrganizerEventsScreen() {
   const [filter, setFilter] = useState("all");
   const [error, setError] = useState("");
 
-  // Real-time subscription for live attendance updates across all events
+  // Real-time subscription for live attendance updates & event changes across all events
   useEffect(() => {
     if (!supabaseConfigured) return;
 
     const channel = supabase
-      .channel("attendance-all-events")
+      .channel("events-and-attendance-all")
       .on(
         "postgres_changes",
         {
@@ -54,7 +56,6 @@ export default function OrganizerEventsScreen() {
         },
         (payload) => {
           const newAttendance = payload.new;
-          // Update local event counts optimistically
           setEvents((list) =>
             list.map((item) =>
               item.id === newAttendance.event_id
@@ -62,7 +63,6 @@ export default function OrganizerEventsScreen() {
                     ...item,
                     present: item.present + (newAttendance.status === "present" ? 1 : 0),
                     late: item.late + (newAttendance.status === "late" ? 1 : 0),
-                    // absent is derived from enrolled - present - late
                     absent: Math.max(
                       0,
                       (item.enrolled || 0) -
@@ -73,6 +73,17 @@ export default function OrganizerEventsScreen() {
                 : item
             )
           );
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "events",
+        },
+        () => {
+          getEvents().then(setEvents).catch(() => {});
         }
       )
       .subscribe();
@@ -115,12 +126,30 @@ export default function OrganizerEventsScreen() {
     }, [])
   );
 
-  const filtered = useMemo(
-    () => (filter === "all" ? events : events.filter((event) => event.status === filter)),
-    [events, filter]
+  const liveEvents = useMemo(() => events.filter((e) => e.live), [events]);
+  const upcomingEvents = useMemo(
+    () => events.filter((e) => !e.live && e.status === "upcoming"),
+    [events]
+  );
+  const closedEvents = useMemo(
+    () => events.filter((e) => !e.live && (e.status === "closed" || e.status === "completed" || e.status === "cancelled")),
+    [events]
   );
 
-  const liveCount = events.filter((event) => event.status === "live").length;
+  const filtered = useMemo(() => {
+    switch (filter) {
+      case "live":
+        return liveEvents;
+      case "upcoming":
+        return upcomingEvents;
+      case "closed":
+        return closedEvents;
+      default:
+        return events;
+    }
+  }, [events, filter, liveEvents, upcomingEvents, closedEvents]);
+
+  const liveCount = liveEvents.length;
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -129,7 +158,7 @@ export default function OrganizerEventsScreen() {
   };
 
   const openEvent = (event) => {
-    if (event.status !== "live") return;
+    if (!event.live) return;
     router.push({ pathname: "/(organizer)/scan", params: { eventId: event.id } });
   };
 
@@ -209,7 +238,7 @@ export default function OrganizerEventsScreen() {
 }
 
 function EventCard({ event, onPress, router }) {
-  const live = event.status === "live";
+  const live = event.live;
   const total = event.enrolled || 1;
   const progress = Math.min(100, Math.round(((event.present + event.late) / total) * 100));
 
@@ -223,7 +252,7 @@ function EventCard({ event, onPress, router }) {
     >
       <Card style={styles.card}>
         <View style={styles.cardTop}>
-          <StatusBadge status={event.status} />
+          <StatusBadge status={live ? "live" : event.status} />
           <Text style={styles.date}>{event.date}</Text>
         </View>
 

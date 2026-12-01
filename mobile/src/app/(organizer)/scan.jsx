@@ -400,7 +400,7 @@ export default function OrganizerScanScreen({ tempAccess = false }) {
 }
 
 function EventPicker({ events, loading, error, emptyTitle, emptyText, onRetry, onSelect }) {
-  const liveEvents = events.filter((item) => item.status === "live");
+  const liveEvents = events.filter((item) => item.live);
   const insets = useSafeAreaInsets();
 
   return (

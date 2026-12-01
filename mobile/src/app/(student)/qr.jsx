@@ -49,7 +49,7 @@ export default function StudentQrScreen() {
       Promise.all([getEvents(), getOrganizingEvents()])
         .then(([events, grantsList]) => {
           if (!active) return;
-          setLiveEvents(events.filter((event) => event.status === "live"));
+          setLiveEvents(events.filter((event) => event.live));
           setGrants(grantsList);
           setEventsError("");
         })
@@ -102,7 +102,7 @@ export default function StudentQrScreen() {
 
   const refreshLiveEvents = async () => {
     const events = await getEvents();
-    setLiveEvents(events.filter((event) => event.status === "live"));
+    setLiveEvents(events.filter((event) => event.live));
   };
 
   const toggleRequest = async (event) => {
