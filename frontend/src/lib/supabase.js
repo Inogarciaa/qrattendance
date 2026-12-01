@@ -12,7 +12,12 @@ export const supabaseConfigured = Boolean(url && anonKey);
 
 let clientPromise = null;
 
-function getClient() {
+/**
+ * Lazily creates the browser Supabase client. Exported so the notification
+ * subscriber can authenticate it with the API session and read Realtime rows
+ * through RLS.
+ */
+export function getClient() {
   if (!supabaseConfigured) return Promise.resolve(null);
   if (!clientPromise) {
     clientPromise = import("@supabase/supabase-js").then(({ createClient }) =>
@@ -22,7 +27,9 @@ function getClient() {
           flowType: "pkce",
           detectSessionInUrl: true,
           persistSession: true,
-          autoRefreshToken: true,
+          // The API client owns refresh-token rotation (single use tokens).
+          // Letting this client refresh too would invalidate the stored session.
+          autoRefreshToken: false,
         },
       })
     );

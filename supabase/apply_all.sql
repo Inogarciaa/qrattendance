@@ -542,12 +542,66 @@ create policy officer_group_members_admin on public.officer_group_members
 grant select, insert, update, delete on public.officer_groups to authenticated;
 grant select, insert, delete on public.officer_group_members to authenticated;
 
--- ===== migrations\0010_notifications.sql =====
--- Real-time notifications for admin/superadmin users.
-create type notification_type as enum ('admin', 'superadmin', 'system');
+-- ===== migrations\0011_archive_and_roles.sql =====
+alter table public.events add column if not exists deleted_at timestamptz;
+alter table public.events add column if not exists deleted_by uuid references public.profiles(id) on delete set null;
+
+alter table public.profiles add column if not exists deleted_at timestamptz;
+alter table public.profiles add column if not exists deleted_by uuid references public.profiles(id) on delete set null;
+
+alter table public.officer_groups add column if not exists deleted_at timestamptz;
+alter table public.officer_groups add column if not exists deleted_by uuid references public.profiles(id) on delete set null;
+
+create table if not exists public.audit_log (
+  id bigserial primary key,
+  actor_id uuid references public.profiles(id) on delete set null,
+  action text not null,
+  entity text not null,
+  entity_id uuid not null,
+  meta jsonb,
+  created_at timestamptz default now()
+);
+
+create or replace function public.is_superadmin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'superadmin' and deleted_at is null
+  );
+$$;
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce(
+    (select role::text in ('admin', 'superadmin')
+       from public.profiles
+      where id = auth.uid() and deleted_at is null),
+    false
+  );
+$$;
+
+alter table public.profiles enable row level security;
+drop policy if exists profiles_read on public.profiles;
+
+
+-- ===== migrations\0012_notifications_fix.sql =====
+-- Real-time notifications for admin/superadmin users. Safe to re-run.
+do $$ begin
+  create type notification_type as enum ('admin', 'superadmin', 'system');
+exception when duplicate_object then null; end $$;
 
 create table if not exists public.notifications (
-  id uuid primary key default uuid_generate_v4(),
+  id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users(id) on delete set null,
   type notification_type not null default 'admin',
   message text not null,
@@ -566,28 +620,46 @@ alter table public.notifications enable row level security;
 
 drop policy if exists notifications_user_select on public.notifications;
 create policy notifications_user_select on public.notifications
-  for select using (user_id = auth.uid());
+  for select using (
+    user_id = auth.uid()
+    or target_user_id = auth.uid()
+    or (
+      target_user_id is null
+      and (
+        (target_role = 'admin' and public.is_admin())
+        or (target_role = 'superadmin' and public.is_superadmin())
+        or (target_role = 'system' and public.is_admin())
+      )
+    )
+  );
 
 drop policy if exists notifications_user_update on public.notifications;
 create policy notifications_user_update on public.notifications
-  for update using (user_id = auth.uid());
+  for update using (
+    user_id = auth.uid() or target_user_id = auth.uid()
+  );
 
 drop policy if exists notifications_superadmin_select on public.notifications;
 create policy notifications_superadmin_select on public.notifications
-  for select using (
-    auth.uid() in (select id from public.profiles where role = 'superadmin')
-  );
+  for select using (public.is_superadmin());
 
 drop policy if exists notifications_superadmin_delete on public.notifications;
 create policy notifications_superadmin_delete on public.notifications
-  for delete using (
-    auth.uid() in (select id from public.profiles where role = 'superadmin')
-  );
+  for delete using (public.is_superadmin());
 
 grant select on public.notifications to authenticated;
 grant update on public.notifications to authenticated;
 grant delete on public.notifications to authenticated;
 grant insert on public.notifications to authenticated;
+
+do $$ begin
+  alter publication supabase_realtime add table public.notifications;
+exception
+  when duplicate_object then null;
+  when undefined_object then null;
+end $$;
+
+notify pgrst, 'reload schema';
 
 
 -- ===== seed.sql =====

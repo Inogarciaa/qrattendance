@@ -114,8 +114,9 @@ export default function App() {
   );
   const googleAttempted = useRef(false);
   const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  // The badge is always derived, so every update path (initial fetch, Realtime,
+  // mark-read) agrees without a second source of truth.
+  const unreadCount = notifications.filter((n) => !n.is_read).length;
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
   const notifDropdownRef = useRef(null);
 
@@ -158,6 +159,20 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [toastMessage]);
 
+  // The API client rotates the Supabase session on demand (single-use refresh
+  // tokens). Mirror the new session here so the Realtime socket and the shell
+  // keep using the freshest token instead of expiring after an hour.
+  useEffect(() => {
+    const onSessionChanged = (event) => {
+      const next = event.detail;
+      if (!next) return;
+      setSession(next);
+      if (next.user) setUser(next.user);
+    };
+    window.addEventListener("lacoqr:session-changed", onSessionChanged);
+    return () => window.removeEventListener("lacoqr:session-changed", onSessionChanged);
+  }, []);
+
   useEffect(() => {
     if (!session?.access_token) {
       setCheckingSession(false);
@@ -195,97 +210,109 @@ export default function App() {
 
   // Load initial notifications
   useEffect(() => {
-    if (session?.access_token && !notificationsLoading) {
-      setNotificationsLoading(true);
-      fetchNotifications()
-        .then(({ notifications: notifs, unreadCount: count }) => {
-          setNotifications(notifs || []);
-          setUnreadCount(count || 0);
-        })
-        .catch(() => {
-          setNotifications([]);
-          setUnreadCount(0);
-        })
-        .finally(() => setNotificationsLoading(false));
+    const token = session?.access_token;
+    if (!token) {
+      setNotifications([]);
+      return undefined;
     }
-  }, [session, notificationsLoading]);
 
-  // Subscribe to real-time notifications via Supabase Realtime
+    let cancelled = false;
+    fetchNotifications()
+      .then(({ notifications: notifs }) => {
+        if (!cancelled) setNotifications(notifs || []);
+      })
+      .catch(() => {
+        if (!cancelled) setNotifications([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.access_token]);
+
+  // Subscribe to live notifications. Realtime enforces RLS, so the browser
+  // supabase client has to carry the same user session the API issued; without
+  // it auth.uid() is null and every row is filtered out. A 30s poll is kept as
+  // a fallback for projects where Realtime is not enabled yet.
   useEffect(() => {
-    if (!session?.access_token) return;
+    if (!session?.access_token) return undefined;
 
     let subscription = null;
     let cancelled = false;
 
+    const refresh = () => {
+      fetchNotifications()
+        .then(({ notifications: notifs }) => {
+          if (!cancelled) setNotifications(notifs || []);
+        })
+        .catch(() => {});
+    };
+
+    // Start the fallback poll first: it must keep working even when the
+    // Supabase client or the Realtime publication is unavailable.
+    const pollTimer = setInterval(refresh, 30000);
+
     (async () => {
-      const { supabaseConfigured, getClient } = await import("../lib/supabase");
-      if (!supabaseConfigured) return;
+      try {
+        const { supabaseConfigured, getClient } = await import("../lib/supabase");
+        if (!supabaseConfigured || cancelled) return;
 
-      const client = await getClient();
-      if (!client) return;
+        const client = await getClient();
+        if (!client || cancelled) return;
 
-      // Subscribe to notifications table changes for current user's role
-      const targetRole = user?.role === "superadmin" ? "superadmin" : "admin";
-      const profileId = user?.id;
-
-      subscription = client
-        .channel("notifications")
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "notifications",
-            // Filter for notifications targeted at this user's role or user specifically
-            filter: `target_role=eq.${targetRole}`,
-          },
-          (payload) => {
-            if (cancelled) return;
-
-            if (payload.eventType === "INSERT") {
-              const newNotif = payload.new;
-              // Check if notification is for current user (either by role or specific user)
-              const isForUser = newNotif.target_role === targetRole ||
-                newNotif.target_user_id === profileId;
-
-              if (isForUser) {
-                setNotifications((prev) => [newNotif, ...prev]);
-                setUnreadCount((prev) => prev + 1);
-              }
-            } else if (payload.eventType === "UPDATE") {
-              const updatedNotif = payload.new;
-              setNotifications((prev) =>
-                prev.map((n) =>
-                  n.id === updatedNotif.id ? { ...n, ...updatedNotif } : n
-                )
-              );
-              // Recalculate unread count
-              setNotifications((prev) => {
-                const count = prev.filter((n) => !n.is_read).length;
-                setUnreadCount(count);
-                return prev;
-              });
-            } else if (payload.eventType === "DELETE") {
-              const deletedId = payload.old.id;
-              setNotifications((prev) => {
-                const filtered = prev.filter((n) => n.id !== deletedId);
-                const count = filtered.filter((n) => !n.is_read).length;
-                setUnreadCount(count);
-                return filtered;
-              });
-            }
+        if (session.refresh_token) {
+          const { error } = await client.auth.setSession({
+            access_token: session.access_token,
+            refresh_token: session.refresh_token,
+          });
+          if (error && !cancelled) {
+            console.warn("[notifications] realtime auth failed:", error.message);
           }
-        )
-        .subscribe();
+        }
+
+        subscription = client
+          .channel("notifications")
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "notifications" },
+            (payload) => {
+              if (cancelled) return;
+
+              if (payload.eventType === "INSERT") {
+                const newNotif = payload.new;
+                // RLS already decided this row is visible to the caller.
+                setNotifications((prev) =>
+                  prev.some((n) => n.id === newNotif.id) ? prev : [newNotif, ...prev]
+                );
+              } else if (payload.eventType === "UPDATE") {
+                const updatedNotif = payload.new;
+                setNotifications((prev) =>
+                  prev.map((n) =>
+                    n.id === updatedNotif.id ? { ...n, ...updatedNotif } : n
+                  )
+                );
+              } else if (payload.eventType === "DELETE") {
+                const deletedId = payload.old.id;
+                setNotifications((prev) => prev.filter((n) => n.id !== deletedId));
+              }
+            }
+          )
+          .subscribe();
+      } catch (err) {
+        if (!cancelled) {
+          console.warn("[notifications] realtime unavailable, using polling:", err?.message || err);
+        }
+      }
     })();
 
     return () => {
       cancelled = true;
+      clearInterval(pollTimer);
       if (subscription) {
         subscription.unsubscribe();
       }
     };
-  }, [session, user?.role, user?.id]);
+  }, [session?.access_token, session?.refresh_token]);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -317,6 +344,12 @@ export default function App() {
   };
 
   const signOut = () => {
+    // Drop the Realtime session too, otherwise the next Google sign-up would
+    // reuse the previous account's cached Supabase token.
+    import("../lib/supabase")
+      .then(({ getClient }) => getClient())
+      .then((client) => client?.auth?.signOut())
+      .catch(() => {});
     clearSession();
     setSession(null);
     setUser(null);
@@ -511,12 +544,10 @@ export default function App() {
                   setNotifications((prev) =>
                     prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
                   );
-                  setUnreadCount((prev) => Math.max(0, prev - 1));
                 }}
                 onMarkAllRead={async () => {
                   await markAllNotificationsRead();
                   setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
-                  setUnreadCount(0);
                 }}
                 onClose={() => setNotifDropdownOpen(false)}
               />

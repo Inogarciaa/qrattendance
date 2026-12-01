@@ -21,15 +21,52 @@ export function clearSession() {
   localStorage.removeItem(STORAGE_KEY);
 }
 
-async function request(path, { method = "GET", body, auth = true } = {}) {
+/**
+ * Exchange the stored refresh token for a new session.
+ *
+ * Single-flight: Supabase refresh tokens are single use, so a burst of 401s
+ * must rotate the token exactly once. The new session is broadcast so the shell
+ * can update its state (the Realtime subscription re-authenticates from it).
+ */
+let refreshPromise = null;
+
+async function refreshSession() {
+  const current = loadSession();
+  if (!current?.refresh_token) return null;
+
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      try {
+        const response = await fetch(`${API_URL}/auth/refresh`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh_token: current.refresh_token }),
+        });
+        if (!response.ok) return null;
+
+        const data = await response.json();
+        const next = { ...current, ...data };
+        saveSession(next);
+        window.dispatchEvent(new CustomEvent("lacoqr:session-changed", { detail: next }));
+        return next;
+      } catch {
+        return null;
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+  }
+
+  return refreshPromise;
+}
+
+async function request(path, { method = "GET", body, auth = true, retry = true } = {}) {
   const headers = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
 
-  if (auth) {
-    const session = loadSession();
-    if (session?.access_token) {
-      headers.Authorization = `Bearer ${session.access_token}`;
-    }
+  const session = auth ? loadSession() : null;
+  if (session?.access_token) {
+    headers.Authorization = `Bearer ${session.access_token}`;
   }
 
   let response;
@@ -41,6 +78,13 @@ async function request(path, { method = "GET", body, auth = true } = {}) {
     });
   } catch {
     throw new Error("Cannot reach the API. Is the backend running on port 3000?");
+  }
+
+  // An expired access token shows up as 401. Refresh once, then replay the
+  // request with the new token instead of forcing a re-login.
+  if (response.status === 401 && auth && retry && session?.refresh_token) {
+    const refreshed = await refreshSession();
+    if (refreshed) return request(path, { method, body, auth, retry: false });
   }
 
   const text = await response.text();

@@ -305,6 +305,10 @@ serving existing accounts as approved, and answers approval requests with
 | DELETE | `/admin/events/:id/temp-organizers/:profileId` | admin | revoke a grant |
 | GET | `/admin/organizer-requests` | admin | pending (`?status=`) student requests → `{ requests }` |
 | PATCH | `/admin/organizer-requests/:id` | admin | body `{ approved }` — approve (creates the grant) or decline |
+| GET | `/admin/notifications` | admin | role/user-targeted notifications → `{ notifications, unreadCount }` |
+| PATCH | `/admin/notifications/:id/read` | admin | mark one notification as read (scoped to the caller) |
+| PATCH | `/admin/notifications/read-all` | admin | mark every notification visible to the caller as read |
+| POST | `/admin/notifications` | superadmin | body `{ type, message, target_role, target_user_id? }` — create a notification (migration `0012`) |
 
 Import row shape:
 

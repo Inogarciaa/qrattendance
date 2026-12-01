@@ -85,9 +85,22 @@ const hasOfficerGroupTables = columnProbe({
   enabled: "saved officer groups are enabled",
 });
 
+/**
+ * Migration 0012 creates the notifications table and its Realtime publication.
+ * Until it is applied, notification endpoints report an empty list rather than
+ * a 500, so the rest of the dashboard keeps working.
+ */
+const hasNotificationsTable = columnProbe({
+  table: "notifications",
+  column: "target_role",
+  migration: "0012_notifications_fix.sql",
+  enabled: "real-time notifications are enabled",
+});
+
 module.exports = {
   hasApprovalColumn,
   hasGeofenceColumns,
   hasTempOrganizerTables,
   hasOfficerGroupTables,
+  hasNotificationsTable,
 };

@@ -4,7 +4,7 @@ const { toEmail, buildPassword, toBirthdate } = require("../lib/password");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { isLocalMode } = require("../lib/mode");
 const { listAccounts } = require("../lib/local-db");
-const { hasApprovalColumn, hasTempOrganizerTables, hasOfficerGroupTables } = require("../lib/schema");
+const { hasApprovalColumn, hasTempOrganizerTables, hasOfficerGroupTables, hasNotificationsTable } = require("../lib/schema");
 const { organizerGrantExpiry } = require("../lib/clock");
 const { getEvent } = require("../services/attendance");
 const { writeAudit } = require("../lib/audit");
@@ -341,61 +341,76 @@ router.post("/approvals/approve-all", async (req, res) => {
 });
 
 /**
+ * Visibility filter shared by the list and bulk-read endpoints.
+ *
+ * A row belongs to the caller when it names them directly (`target_user_id`),
+ * or when it is a role broadcast (`target_user_id is null`) addressed to their
+ * role. PostgREST's `.or()` needs the `and(...)` grouping for the second case.
+ */
+function notificationScope(authUser) {
+  const profileId = authUser?.id;
+  const role = String(authUser?.role || "admin");
+  // System broadcasts reach admins; superadmins also see admin broadcasts.
+  const roles = role === "superadmin" ? "admin,superadmin,system" : "admin,system";
+  return `and(target_role.in.(${roles}),target_user_id.is.null),target_user_id.eq.${profileId}`;
+}
+
+/**
  * Get notifications for current admin user (unread first).
  */
 router.get("/notifications", async (req, res) => {
-  if (isLocalMode) {
+  if (isLocalMode || !(await hasNotificationsTable())) {
     return res.json({ notifications: [], unreadCount: 0 });
   }
-
-  const profileId = req.authUser?.id;
-  const targetRole = String(req.authUser?.role || "admin");
 
   const { data: notifications, error } = await admin
     .from("notifications")
     .select("id, message, type, target_role, is_read, created_at")
-    .or(`target_role.eq.${targetRole},target_user_id.eq.${profileId}`)
+    .or(notificationScope(req.authUser))
     .order("created_at", { ascending: false });
 
   if (error) throw error;
 
-  const unreadCount = notifications.filter((n) => !n.is_read).length;
+  const rows = notifications || [];
+  const unreadCount = rows.filter((n) => !n.is_read).length;
 
-  res.json({ notifications: notifications || [], unreadCount });
+  res.json({ notifications: rows, unreadCount });
 });
 
 /**
- * Mark a notification as read.
+ * Mark a notification as read. The scope check keeps one admin from touching
+ * another admin's direct notification.
  */
 router.patch("/notifications/:id/read", async (req, res) => {
-  if (isLocalMode) {
+  if (isLocalMode || !(await hasNotificationsTable())) {
     return res.json({ success: true });
   }
 
-  const { error } = await admin
+  const { data, error } = await admin
     .from("notifications")
     .update({ is_read: true })
-    .eq("id", req.params.id);
+    .eq("id", req.params.id)
+    .or(notificationScope(req.authUser))
+    .select("id");
 
   if (error) throw error;
+  if (!data?.length) return res.status(404).json({ error: "Notification not found" });
 
   res.json({ success: true });
 });
 
 /**
- * Mark all notifications as read for current user.
+ * Mark every notification visible to the caller as read.
  */
 router.patch("/notifications/read-all", async (req, res) => {
-  if (isLocalMode) {
+  if (isLocalMode || !(await hasNotificationsTable())) {
     return res.json({ success: true });
   }
-
-  const profileId = req.authUser?.id;
 
   const { error } = await admin
     .from("notifications")
     .update({ is_read: true })
-    .eq("user_id", profileId);
+    .or(notificationScope(req.authUser));
 
   if (error) throw error;
 
@@ -409,12 +424,22 @@ router.post("/notifications", requireRole("superadmin"), async (req, res) => {
   if (isLocalMode) {
     return res.status(501).json({ error: "Notifications not available in local mode" });
   }
+  if (!(await hasNotificationsTable())) {
+    return res.status(503).json({
+      error: "Notifications need migration 0012_notifications_fix.sql",
+      code: "migration_required",
+    });
+  }
 
   const { type = "system", message, target_role = "admin", target_user_id } = req.body || {};
   const profileId = req.authUser?.id;
 
   if (!message) {
     return res.status(400).json({ error: "Message is required" });
+  }
+  const allowed = new Set(["admin", "superadmin", "system"]);
+  if (!allowed.has(type) || !allowed.has(target_role)) {
+    return res.status(400).json({ error: "type and target_role must be admin, superadmin or system" });
   }
 
   const { error } = await admin.from("notifications").insert({
