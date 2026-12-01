@@ -298,6 +298,7 @@ serving existing accounts as approved, and answers approval requests with
 | GET | `/admin/students` | admin | search students by name, school ID, or email (`q`, `program_id`, `status=pending\|active`) |
 | GET | `/admin/approvals` | admin | self sign-ups (students and organizers) with `approved_at IS NULL` → `{ approvals, approvals_enabled }` |
 | PATCH | `/admin/accounts/:id/approval` | admin | body `{ approved, role?, program_id? }` — approve (optionally correcting role/department) or delete a pending signup |
+| POST | `/admin/approvals/approve-all` | admin | approve **all** pending self-signup accounts at once → `{ success, count }` |
 | GET | `/admin/students/:id/attendance` | admin | attendance history |
 | GET | `/admin/events/:id/temp-organizers` | admin | active temporary gatekeepers for an event |
 | POST | `/admin/events/:id/temp-organizers` | admin | body `{ profile_id }` — grant a student scanner access until an hour after the event |

@@ -7,6 +7,7 @@ import {
   fetchOrganizerRequests,
   fetchPrograms,
   setAccountApproval,
+  approveAllPendingAccounts,
 } from "../../lib/api";
 
 const ROLES = [
@@ -50,6 +51,8 @@ export default function ApprovalsPage() {
   const [notice, setNotice] = useState("");
   // Unsaved role/department corrections, per account id.
   const [drafts, setDrafts] = useState({});
+  const [acceptAllBusy, setAcceptAllBusy] = useState(false);
+  const [confirmVisible, setConfirmVisible] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -136,6 +139,30 @@ export default function ApprovalsPage() {
 
   const pendingStudents = rows.filter((row) => row.role === "student").length;
   const pendingOrganizers = rows.filter((row) => row.role === "organizer").length;
+
+  // Accept All pending accounts
+  const openAcceptDialog = () => {
+    setConfirmVisible(true);
+  };
+
+  const closeAcceptDialog = () => {
+    setConfirmVisible(false);
+  };
+
+  const confirmAcceptAll = async () => {
+    setAcceptAllBusy(true);
+    setError("");
+    try {
+      const result = await approveAllPendingAccounts();
+      setNotice(`${result.count} pending account${result.count !== 1 ? 's' : ''} approved`);
+      await load();
+    } catch (err) {
+      setError(err.message || "Could not approve pending accounts.");
+    } finally {
+      setAcceptAllBusy(false);
+      closeAcceptDialog();
+    }
+  };
 
   const decideRequest = async (request, approved) => {
     if (requestBusyId) return;
@@ -225,8 +252,17 @@ export default function ApprovalsPage() {
           <button type="button" className="btn" onClick={refresh} disabled={loading}>
             {loading ? "Refreshing…" : "Refresh"}
           </button>
+          <button
+            type="button"
+            className="btn"
+            style={{ background: "#28a745", color: "#fff", marginLeft: 8 }}
+            onClick={openAcceptDialog}
+            disabled={loading || acceptAllBusy || rows.length === 0}
+          >
+            {acceptAllBusy ? "Accepting…" : "Accept All"}
+          </button>
         </div>
-
+        
         {loading ? (
           <p style={{ margin: 0, color: "var(--mu)" }}>Loading the queue…</p>
         ) : rows.length === 0 ? (
@@ -443,6 +479,60 @@ export default function ApprovalsPage() {
           from <strong>Students</strong>.
         </p>
       </div>
+
+      {confirmVisible && (
+        <div
+          className="modal-overlay"
+          onClick={closeAcceptDialog}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.45)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 999,
+          }}
+        >
+          <div
+            className="modal-content"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "#fff",
+              borderRadius: 12,
+              padding: 24,
+              maxWidth: 420,
+              width: "90%",
+            }}
+          >
+            <h4 style={{ margin: "0 0 12px", fontSize: 18 }}>Are you sure?</h4>
+            <p style={{ margin: "0 0 20px", color: "var(--dark)" }}>
+              Approve all {rows.length} pending account{
+                rows.length !== 1 ? "s" : ""
+              }?
+            </p>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+              <button
+                type="button"
+                className="btn"
+                onClick={closeAcceptDialog}
+                disabled={acceptAllBusy}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn"
+                style={{ background: "#28a745", color: "#fff" }}
+                onClick={confirmAcceptAll}
+                disabled={acceptAllBusy}
+              >
+                {acceptAllBusy ? "Accepting…" : "Confirm"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

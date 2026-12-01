@@ -177,6 +177,11 @@ export function setAccountApproval(id, { approved, role, programId } = {}) {
   return request(`/admin/accounts/${id}/approval`, { method: "PATCH", body });
 }
 
+/** Approve every pending account in one call. Returns { success: true, count }. */
+export function approveAllPendingAccounts() {
+  return request("/admin/approvals/approve-all", { method: "POST" });
+}
+
 export function fetchStudentAttendance(id) {
   return request(`/admin/students/${id}/attendance`);
 }

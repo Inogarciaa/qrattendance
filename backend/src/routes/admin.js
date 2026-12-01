@@ -291,6 +291,55 @@ router.patch("/accounts/:id/approval", async (req, res) => {
   res.json({ account: updated });
 });
 
+/**
+ * Approve every pending student/organizer/admin account in one call.
+ * Keeps whatever role/department is already set on each row.
+ * Only visible to admins (superadmin included via requireRole middleware).
+ */
+router.post("/approvals/approve-all", async (req, res) => {
+  if (isLocalMode) {
+    return res.status(501).json({ error: "Approval is not available in local mode" });
+  }
+  if (!(await hasApprovalColumn())) {
+    return res.status(503).json({
+      error: "Approvals need migration 0005_signup_approval.sql",
+      code: "migration_required",
+    });
+  }
+
+  const { data: pending, error: listError } = await admin
+    .from("profiles")
+    .select("id, role")
+    .eq("is_active", false)
+    .is("approved_at", null)
+    .in("role", ["student", "organizer", "admin"]);
+
+  if (listError) throw listError;
+
+  if (!pending || pending.length === 0) {
+    return res.json({ success: true, count: 0 });
+  }
+
+  const now = new Date().toISOString();
+
+  const updateResults = await Promise.all(
+    pending.map((row) =>
+      admin
+        .from("profiles")
+        .update({ is_active: true, approved_at: now })
+        .eq("id", row.id)
+    )
+  );
+
+  const failures = updateResults
+    .map(({ error }) => error)
+    .filter(Boolean);
+
+  if (failures.length) throw failures[0];
+
+  return res.json({ success: true, count: pending.length });
+});
+
 router.get("/students/:id/attendance", async (req, res) => {
   if (isLocalMode) {
     return res.json({ attendance: [], tally: { present: 0, late: 0, absent: 0 } });
