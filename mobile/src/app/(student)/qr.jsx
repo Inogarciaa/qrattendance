@@ -119,10 +119,7 @@ export default function StudentQrScreen() {
     }, [hasCode])
   );
 
-  const refreshLiveEvents = async () => {
-    const events = await getEvents();
-    setLiveEvents(events.filter((event) => event.live));
-  };
+  const refreshLiveEvents = () => fetchAndSetEvents();
 
   const toggleRequest = async (event) => {
     if (requestBusyId) return;
