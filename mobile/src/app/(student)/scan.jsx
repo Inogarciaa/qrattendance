@@ -73,7 +73,7 @@ export default function StudentScanScreen() {
   const fetchAndSetLiveEvents = useCallback(async () => {
     try {
       const events = await getEvents();
-      setLiveEvents(events.filter((event) => event.live));
+      setLiveEvents(events.filter((event) => event.status === "live"));
     } catch {
       setLiveEvents([]);
     }

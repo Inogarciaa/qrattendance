@@ -131,22 +131,54 @@ function mapUser(profile) {
 
 const CLOSED_STATUSES = new Set(["completed", "cancelled", "closed"]);
 
-/** Today's date in YYYY-MM-DD (Asia/Manila), matching the server's live window. */
-function todayISOString() {
-  const now = new Date();
-  return now.toISOString().split("T")[0];
+/** Current wall-clock date/time in Asia/Manila, matching the server's live window. */
+function manilaNow() {
+  // Pin the timezone so a device in another zone still compares against the
+  // same "today" the API uses for its live window.
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(new Date());
+  const values = {};
+  for (const part of parts) {
+    if (part.type !== "literal") values[part.type] = part.value;
+  }
+  const hour = values.hour === "24" ? "00" : values.hour;
+  return {
+    date: `${values.year}-${values.month}-${values.day}`,
+    minutes: Number(hour) * 60 + Number(values.minute),
+  };
+}
+
+/** "14:30" / "14:30:00" -> minutes since midnight (NaN when unparseable). */
+function timeToMinutes(value) {
+  const [hours, minutes] = String(value || "").split(":");
+  const total = Number(hours) * 60 + Number(minutes);
+  return Number.isFinite(total) ? total : NaN;
 }
 
 /**
  * Collapses the API's event status into the three states the app renders.
  * "live" comes from the server, which evaluates the Asia/Manila window.
- * Events whose date has already passed (and aren't closed) are treated as closed.
+ * Events whose date has already passed — or that ended earlier today — are
+ * treated as closed so they never appear under "Upcoming".
  */
 function mapStatus(event) {
   if (event.live) return "live";
   if (CLOSED_STATUSES.has(event.status)) return "closed";
   const eventDate = String(event.event_date || "").slice(0, 10);
-  if (eventDate && eventDate < todayISOString()) return "closed";
+  if (!eventDate) return "upcoming";
+  const now = manilaNow();
+  if (eventDate < now.date) return "closed";
+  if (eventDate === now.date) {
+    const endMinutes = timeToMinutes(event.end_time);
+    if (!Number.isNaN(endMinutes) && now.minutes > endMinutes) return "closed";
+  }
   return "upcoming";
 }
 
@@ -171,6 +203,7 @@ function mapEvent(event) {
     endTime: event.end_time || "",
     time: formatTimeRange(event.start_time, event.end_time),
     status,
+    live: status === "live",
     rawStatus: event.status,
     scanMode: event.scan_mode,
     qrWindowSeconds: event.qr_window_seconds || 30,

@@ -193,6 +193,8 @@ router.get("/", requireAuth, async (req, res) => {
   let events = data || [];
   if (req.user.role === "student") {
     events = events.filter((event) => {
+      // Drafts are unpublished and must never reach a student's list.
+      if (event.status === "draft") return false;
       const programIds = (event.event_audiences || []).map((row) => row.program_id);
       return programIds.length === 0 || programIds.includes(req.user.program_id);
     });

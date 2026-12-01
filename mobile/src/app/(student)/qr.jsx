@@ -47,7 +47,7 @@ export default function StudentQrScreen() {
   const fetchAndSetEvents = useCallback(async () => {
     try {
       const [events, grantsList] = await Promise.all([getEvents(), getOrganizingEvents()]);
-      setLiveEvents(events.filter((event) => event.live));
+      setLiveEvents(events.filter((event) => event.status === "live"));
       setUpcomingEvents(events.filter((event) => event.status === "upcoming"));
       setGrants(grantsList);
       setEventsError("");
