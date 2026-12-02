@@ -345,7 +345,7 @@ export default function ApprovalsPage() {
                           </button>
                           <button
                             type="button"
-                            className="btn"
+                            className="btn danger"
                             style={{ padding: "6px 12px", fontSize: 12 }}
                             onClick={() => decide(row, false)}
                             disabled={busy}
@@ -452,7 +452,7 @@ export default function ApprovalsPage() {
                             </button>
                             <button
                               type="button"
-                              className="btn"
+                              className="btn danger"
                               style={{ padding: "6px 12px", fontSize: 12 }}
                               onClick={() => decideRequest(request, false)}
                               disabled={busy}
