@@ -94,7 +94,9 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 20,
     right: 20,
-    height: 64,
+    // Android draws extra font padding around labels, so a 64px pill clips
+    // the text. 70 leaves room for the icon + label stack at any font scale.
+    height: 70,
     backgroundColor: colors.surface,
     borderRadius: radius.pill,
     borderTopWidth: 0,
@@ -102,12 +104,12 @@ const styles = StyleSheet.create({
     borderColor: colors.borderLight,
     paddingHorizontal: 8,
     paddingTop: 6,
-    paddingBottom: 6,
+    paddingBottom: 8,
     ...shadow.tabBar,
     elevation: 8,
   },
   tabItem: {
-    paddingVertical: 2,
+    paddingVertical: 0,
   },
   iconWrap: {
     width: 36,
@@ -122,6 +124,8 @@ const styles = StyleSheet.create({
   tabLabel: {
     fontFamily: fonts.medium,
     fontSize: 10.5,
-    marginTop: 1,
+    lineHeight: 13,
+    marginTop: 2,
+    includeFontPadding: false,
   },
 });

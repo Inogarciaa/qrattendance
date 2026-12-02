@@ -444,6 +444,8 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   timerTitle: {
+    flex: 1,
+    marginRight: 8,
     fontFamily: fonts.medium,
     fontSize: 12.5,
     color: colors.muted,
@@ -629,8 +631,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 8,
   },
   upcomingTitle: {
+    flex: 1,
     fontFamily: fonts.semibold,
     fontSize: 14,
     color: colors.text,
