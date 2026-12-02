@@ -75,7 +75,7 @@ export default function OrganizerCodeScreen() {
       <ScreenHeader title="Event QR" subtitle="Students scan this code to check in" />
 
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 28 }]}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 96 }]}
         showsVerticalScrollIndicator={false}
       >
         {loading ? (

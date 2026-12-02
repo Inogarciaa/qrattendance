@@ -17,11 +17,14 @@ import { getEvent, getGatekeepers, searchGatekeeperCandidates, addGatekeeper, re
 import { Card } from "../../components/Card";
 import { EmptyState } from "../../components/EmptyState";
 import { ScreenHeader } from "../../components/ScreenHeader";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
 import { colors, fonts, radius, spacing } from "../../theme/tokens";
 
 export default function GatekeepersScreen({ route }) {
   const { params } = route;
   const eventId = params?.eventId;
+  const insets = useSafeAreaInsets();
 
   const [event, setEvent] = useState(null);
   const [gatekeepers, setGatekeepers] = useState([]);
@@ -253,7 +256,7 @@ export default function GatekeepersScreen({ route }) {
             </Card>
           </View>
 
-          <View style={styles.listSection}>
+          <View style={[styles.listSection, { paddingBottom: insets.bottom + 96 }]}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>
                 Current gatekeepers {gatekeeperCount ? `(${gatekeeperCount})` : ""}

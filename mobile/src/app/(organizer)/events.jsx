@@ -212,7 +212,7 @@ export default function OrganizerEventsScreen() {
           keyExtractor={(item) => item.id}
           contentContainerStyle={[
             styles.list,
-            { paddingBottom: insets.bottom + 28 },
+            { paddingBottom: insets.bottom + 96 },
             filtered.length === 0 && styles.listEmpty,
           ]}
           refreshControl={
