@@ -426,7 +426,7 @@ export default function App() {
             The web dashboard is for administrators. Students and organizers use the
             Scanly mobile app to check in and scan.
           </p>
-          <button type="button" className="btn p" onClick={signOut}>
+          <button type="button" className="btn p danger" onClick={signOut}>
             Sign out
           </button>
         </div>
@@ -588,7 +588,7 @@ export default function App() {
               >
                 Cancel
               </button>
-              <button type="button" className="btn p" onClick={signOut}>
+              <button type="button" className="btn p danger" onClick={signOut}>
                 Log out
               </button>
             </div>
