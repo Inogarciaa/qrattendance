@@ -336,7 +336,7 @@ export default function ApprovalsPage() {
                         <span style={{ display: "inline-flex", gap: 8 }}>
                           <button
                             type="button"
-                            className="btn p"
+                            className="btn p success"
                             style={{ padding: "6px 12px", fontSize: 12 }}
                             onClick={() => decide(row, true)}
                             disabled={busy}
@@ -443,7 +443,7 @@ export default function ApprovalsPage() {
                           <span style={{ display: "inline-flex", gap: 8 }}>
                             <button
                               type="button"
-                              className="btn p"
+                              className="btn p success"
                               style={{ padding: "6px 12px", fontSize: 12 }}
                               onClick={() => decideRequest(request, true)}
                               disabled={busy}
