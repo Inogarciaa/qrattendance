@@ -50,6 +50,7 @@ export default function OnboardingScreen() {
   const [role, setRole] = useState("student");
   const [schoolId, setSchoolId] = useState("");
   const [fullName, setFullName] = useState("");
+  const [nameInitialized, setNameInitialized] = useState(false);
   const [department, setDepartment] = useState("");
   const [yearLevel, setYearLevel] = useState(null);
   const [birthdate, setBirthdate] = useState("");
@@ -67,6 +68,22 @@ export default function OnboardingScreen() {
       active = false;
     };
   }, []);
+
+  // Auto-fill the full name from the email prefix for school accounts
+  // (e.g. inocencio.garcia@lccbonline.edu.ph -> Inocencio Garcia).
+  useEffect(() => {
+    if (nameInitialized || !accountEmail) return;
+    const domain = accountEmail.split("@")[1];
+    if (domain === "lccbonline.edu.ph") {
+      const localPart = accountEmail.split("@")[0];
+      const name = localPart
+        .split(".")
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+        .join(" ");
+      if (name) setFullName(name);
+    }
+    setNameInitialized(true);
+  }, [accountEmail, nameInitialized]);
 
   // Only reachable with a Google session that has no profile yet.
   if (!accountStatus || accountStatus === "ready" || accountStatus === "disabled") {
@@ -209,16 +226,16 @@ export default function OnboardingScreen() {
                 setSchoolId(maskSchoolId(value));
                 setError("");
               }}
-              placeholder="2023-0142"
+              placeholder="18-2469-353"
               placeholderTextColor="#9ca3af"
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="number-pad"
-              maxLength={9}
+              maxLength={12}
               style={styles.input}
             />
           </View>
-          <Text style={styles.hint}>8 digits, like 2023-0142</Text>
+          <Text style={styles.hint}>9 digits with dashes, like 18-2469-353</Text>
 
           <Text style={styles.label}>{isOrganizer ? "Department" : "Program"}</Text>
           <View style={styles.chips}>

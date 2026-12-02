@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scanly — Attendance & QR System</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --blue: #0066CC;
+    --blue-light: #E3F2FD;
+    --blue-accent: #3B82F6;
+    --dark: #1A1A2E;
+    --muted: #64748B;
+    --white: #FFFFFF;
+  }
+  body {
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0B1B33;
+    overflow: hidden;
+    color: var(--dark);
+  }
+  .deck { position: relative; width: 100vw; height: 100vh; }
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 60px 80px;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    background: var(--white);
+  }
+  .slide.active { display: flex; }
+  .slide.dark { background: var(--blue); color: var(--white); }
+
+  .kicker {
+    font-size: 14px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--blue-accent);
+    margin-bottom: 16px;
+  }
+  .slide.dark .kicker { color: rgba(255,255,255,0.9); }
+
+  h1 { font-size: 56px; font-weight: 800; line-height: 1.1; letter-spacing: -1px; margin-bottom: 16px; }
+  h2 { font-size: 36px; font-weight: 800; line-height: 1.2; margin-bottom: 16px; letter-spacing: -0.5px; }
+  p { font-size: 18px; line-height: 1.55; color: var(--muted); margin-bottom: 12px; max-width: 800px; }
+  .slide.dark p { color: rgba(255,255,255,0.9); }
+
+  .bullets { list-style: none; margin-top: 8px; }
+  .bullets li {
+    font-size: 18px;
+    line-height: 1.5;
+    padding: 12px 0 12px 36px;
+    position: relative;
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+  }
+  .bullets li::before {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 20px;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    background: var(--blue-accent);
+  }
+  .slide.dark .bullets li { border-bottom-color: rgba(255,255,255,0.15); }
+  .slide.dark .bullets li::before { background: #fff; }
+
+  .grid { display: grid; gap: 20px; margin-top: 16px; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+
+  .card {
+    background: var(--blue-light);
+    border-radius: 14px;
+    padding: 24px;
+    border: 1px solid rgba(0,102,204,0.12);
+  }
+  .card h3 { font-size: 20px; color: var(--blue); margin-bottom: 8px; }
+  .card p { font-size: 16px; line-height: 1.45; }
+
+  .flow { display: flex; gap: 0; margin-top: 24px; }
+  .step { flex: 1; background: var(--blue-light); border-radius: 12px; padding: 20px 16px; position: relative; }
+  .step:not(:last-child) { margin-right: 30px; }
+  .step:not(:last-child)::after {
+    content: "→";
+    position: absolute;
+    right: -24px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 24px;
+    color: var(--blue-accent);
+    font-weight: 800;
+  }
+  .step .num {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--blue); color: #fff; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; margin-bottom: 10px;
+  }
+  .step h3 { font-size: 16px; color: var(--blue); margin-bottom: 6px; }
+  .step p { font-size: 14px; }
+
+  .table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  .table th, .table td {
+    text-align: left; padding: 14px 16px; font-size: 16px;
+    border-bottom: 1px solid rgba(0,0,0,0.08);
+  }
+  .table th { color: var(--blue); font-weight: 700; text-transform: uppercase; font-size: 13px; letter-spacing: 1px; }
+
+  .ic { font-size: 30px; display: block; margin-bottom: 10px; }
+
+  .pill {
+    display: inline-block; padding: 6px 16px; border-radius: 999px;
+    background: rgba(59,130,246,0.15); color: var(--blue); font-weight: 700; font-size: 14px;
+  }
+
+  .nav {
+    position: fixed; bottom: 24px; right: 28px; display: flex; gap: 10px; z-index: 50;
+  }
+  .nav button {
+    width: 44px; height: 44px; border-radius: 50%; border: none; cursor: pointer;
+    background: var(--blue-accent); color: #fff; font-size: 20px; font-weight: 700;
+    box-shadow: 0 6px 20px rgba(59,130,246,0.45); transition: transform .15s;
+  }
+  .nav button:hover { transform: scale(1.08); }
+
+  .counter {
+    position: fixed; bottom: 34px; left: 28px; color: rgba(255,255,255,0.75);
+    font-size: 14px; z-index: 50; letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- 1 Title -->
+  <section class="slide dark active" id="slide1">
+    <div class="kicker">Attendance & QR System</div>
+    <h1>Scanly</h1>
+    <p style="font-size:26px;margin-top:24px;">Fast, reliable check-in for students & organizers.</p>
+    <p style="font-size:18px;">Secure admin dashboard for superadmins & admins.</p>
+    <p style="margin-top:auto;font-size:16px;opacity:.8;">Node · React · Expo · Supabase · Rotating QR codes</p>
+  </section>
+
+  <!-- 2 What is it for -->
+  <section class="slide" id="slide2">
+    <div class="kicker">What is it for?</div>
+    <h2>What is Scanly for?</h2>
+    <ul class="bullets">
+      <li>Students and organizers scan QR codes to mark attendance instantly.</li>
+      <li>Real-time attendance data for events, reports and dashboards.</li>
+      <li>Admin approval workflow for new staff accounts (pending status).</li>
+      <li>Superadmin dashboard for approvals, archives and settings.</li>
+    </ul>
+  </section>
+
+  <!-- 3 Who uses it -->
+  <section class="slide" id="slide3">
+    <div class="kicker">Who will use it?</div>
+    <h2>Who uses Scanly?</h2>
+    <div class="grid g3">
+      <div class="card">
+        <span class="ic">🎓</span>
+        <h3>Students & Organizers</h3>
+        <p>Mobile app — scan event QR codes and view personal check-in history.</p>
+      </div>
+      <div class="card">
+        <span class="ic">🛡️</span>
+        <h3>Admins & Superadmins</h3>
+        <p>Web dashboard — approve staff, manage events, view reports.</p>
+      </div>
+      <div class="card">
+        <span class="ic">⚙️</span>
+        <h3>Developers</h3>
+        <p>Maintain API, add features, deploy updates.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 Why -->
+  <section class="slide" id="slide4">
+    <div class="kicker">Why we built it</div>
+    <h2>Why we built Scanly</h2>
+    <ul class="bullets">
+      <li>Paper sign-in is slow and error-prone.</li>
+      <li>Real-time data helps administrators make decisions.</li>
+      <li>Pending admin approvals keep the system secure.</li>
+      <li>Rotating QR tokens (30-second TTL) stop code sharing and fraud.</li>
+    </ul>
+  </section>
+
+  <!-- 5 Core features quick -->
+  <section class="slide" id="slide5">
+    <div class="kicker">Core Features — Quick View</div>
+    <h2>Core Features</h2>
+    <div class="grid g4">
+      <div class="card">
+        <span class="ic">🔐</span>
+        <h3>Auth & Access</h3>
+        <p>Google OAuth → pending admin profile → superadmin approval.</p>
+      </div>
+      <div class="card">
+        <span class="ic">▣</span>
+        <h3>QR Tokens</h3>
+        <p>Server-generated, 30-second TTL, consume-once validation.</p>
+      </div>
+      <div class="card">
+        <span class="ic">📊</span>
+        <h3>Dashboard</h3>
+        <p>Event history, approvals, reports, archive.</p>
+      </div>
+      <div class="card">
+        <span class="ic">📱</span>
+        <h3>Mobile</h3>
+        <p>Scan QR codes, receive instant confirmation.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 User flow -->
+  <section class="slide" id="slide6">
+    <div class="kicker">User Flow — Register as Admin</div>
+    <h2>How the admin sign-up works</h2>
+    <div class="flow">
+      <div class="step">
+        <div class="num">1</div>
+        <h3>Dashboard</h3>
+        <p>Click <strong>Register as Admin</strong>.</p>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <h3>Google</h3>
+        <p>Continue with Google → OAuth redirect.</p>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <h3>Return</h3>
+        <p>Dashboard detects session, creates pending admin.</p>
+      </div>
+      <div class="step">
+        <div class="num">4</div>
+        <h3>Approvals</h3>
+        <p>Superadmin reviews → approves → account active.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 QR Attendance -->
+  <section class="slide" id="slide7">
+    <div class="kicker">QR Attendance</div>
+    <h2>QR Attendance</h2>
+    <p>1️⃣ Server generates a rotating QR token.</p>
+    <p>2️⃣ Token lives only 30 seconds.</p>
+    <p>3️⃣ Student/organizer scans the code.</p>
+    <p>4️⃣ Backend validates, consumes token, records check-in.</p>
+    <p class="pill" style="margin-top:20px;">Prevents code sharing, expired codes, and fake check-ins.</p>
+  </section>
+
+  <!-- 8 Register as Admin steps -->
+  <section class="slide" id="slide8">
+    <div class="kicker">Register as Admin — Steps</div>
+    <h2>Register as Admin — Step-by-step</h2>
+    <ul class="bullets">
+      <li>Open the login page and click <strong>Register as Admin</strong>.</li>
+      <li>Enter full name, email, password — or press <strong>Continue with Google</strong>.</li>
+      <li>Google OAuth handshake returns a session token.</li>
+      <li>Backend creates a pending admin account (role: admin, inactive until approved).</li>
+      <li>Admin appears in <strong>Approvals</strong> for superadmin review.</li>
+    </ul>
+  </section>
+
+  <!-- 9 Approvals -->
+  <section class="slide" id="slide9">
+    <div class="kicker">Approvals Page</div>
+    <h2>Approvals — The Gatekeeper</h2>
+    <ul class="bullets">
+      <li><strong>Waiting for Approval</strong> — shows how many students and organizers await approval.</li>
+      <li><strong>Pending accounts</strong> — list of staff accounts needing role/department correction.</li>
+      <li><strong>Organizer requests</strong> — one-event scanner requests from students.</li>
+    </ul>
+  </section>
+
+  <!-- 10 Event History -->
+  <section class="slide" id="slide10">
+    <div class="kicker">Event History & Reports</div>
+    <h2>Event History & Reports</h2>
+    <ul class="bullets">
+      <li>Complete list of past and completed events.</li>
+      <li>Attendance rates (present, late, absent) per event.</li>
+      <li>Detailed check-in records per student (time, venue, status).</li>
+      <li>Search by event name, venue, or date.</li>
+    </ul>
+  </section>
+
+  <!-- 11 Archive & Settings -->
+  <section class="slide" id="slide11">
+    <div class="kicker">Archive & Settings</div>
+    <h2>Archive & Settings</h2>
+    <div class="grid g2">
+      <div class="card">
+        <span class="ic">📦</span>
+        <h3>Archive</h3>
+        <p>Archive events, keep attendance records, restore later. Superadmins only.</p>
+      </div>
+      <div class="card">
+        <span class="ic">⚙️</span>
+        <h3>Settings</h3>
+        <p>Update profile, manage organizer groups, configure system defaults.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 Security & Design -->
+  <section class="slide" id="slide12">
+    <div class="kicker">Security & Design</div>
+    <h2>Security & Design Principles</h2>
+    <div class="grid g2">
+      <div class="card">
+        <span class="ic">🔒</span>
+        <h3>Security</h3>
+        <ul class="bullets" style="padding-left:10px;">
+          <li>30-second rotating QR tokens, consumed once.</li>
+          <li>Server is the source of truth — never trust the client.</li>
+          <li>Service-role key stays on the backend only.</li>
+          <li>Role-based access: superadmin &gt; admin &gt; student/organizer.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="ic">🎨</span>
+        <h3>Design</h3>
+        <ul class="bullets" style="padding-left:10px;">
+          <li>Blue & white theme throughout.</li>
+          <li>Smooth rounded borders, soft shadows, generous spacing.</li>
+          <li>Consistent typography — Inter font, clear hierarchy.</li>
+          <li>Modal cards with soft shadows and rounded corners.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 Deployment -->
+  <section class="slide" id="slide13">
+    <div class="kicker">Deployment & Ops</div>
+    <h2>How it gets deployed</h2>
+    <div class="flow">
+      <div class="step">
+        <div class="num">1</div>
+        <h3>Push</h3>
+        <p>Code pushed to GitHub <code>main</code> branch.</p>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <h3>Build</h3>
+        <p>Vercel auto-rebuilds the web dashboard.</p>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <h3>Run</h3>
+        <p>Backend runs on Render in Supabase mode.</p>
+      </div>
+      <div class="step">
+        <div class="num">4</div>
+        <h3>Verify</h3>
+        <p>Health check: <code>GET /api/health</code> returns <code>database: ok</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 Entities -->
+  <section class="slide" id="slide14">
+    <div class="kicker">Entities & Use Cases</div>
+    <h2>Key Entities & Simple Use Cases</h2>
+    <table class="table">
+      <thead>
+        <tr><th>Entity</th><th>What it does</th><th>Simple Use Case</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Backend API</td><td>Handles all HTTP requests and talks to Supabase.</td><td>Admin clicks “Approve” on a pending staff member.</td></tr>
+        <tr><td>Frontend (Web)</td><td>React UI showing dashboards, approvals, reports.</td><td>Admin navigates to Approvals page to review staff.</td></tr>
+        <tr><td>Mobile App</td><td>Expo-based React Native app for scanning QR codes.</td><td>Student scans event QR and gets instant confirmation.</td></tr>
+        <tr><td>QR Token</td><td>Server-generated token that expires after 30 seconds.</td><td>Student scans a fresh QR code before it expires.</td></tr>
+        <tr><td>Pending Admin</td><td>Account created with role: admin, inactive until approved.</td><td>New staff signs up via Google and waits for approval.</td></tr>
+        <tr><td>Superadmin</td><td>Can approve pending staff accounts.</td><td>Superadmin clicks “Approve” to activate a pending admin.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 15 Design Highlights -->
+  <section class="slide" id="slide15">
+    <div class="kicker">Design Highlights</div>
+    <h2>Design Highlights</h2>
+    <ul class="bullets">
+      <li>Blue & white color palette for a clean, professional look.</li>
+      <li>Rounded corners and soft shadows on cards and buttons.</li>
+      <li>Consistent spacing — 8px grid, 16px margins.</li>
+      <li>Modal cards use white background with subtle shadow.</li>
+      <li>All text uses Inter font for readability.</li>
+    </ul>
+  </section>
+
+  <!-- 16 Tech Stack -->
+  <section class="slide" id="slide16">
+    <div class="kicker">Technical Stack</div>
+    <h2>Technology Stack</h2>
+    <ul class="bullets">
+      <li>Node.js 20+ with Express 5 (CommonJS).</li>
+      <li>React 19 with Vite 8 for fast development.</li>
+      <li>Expo SDK 58 + React Native 0.88 for mobile.</li>
+      <li>Supabase (PostgreSQL + Row-Level Security).</li>
+      <li>Vercel for front-end hosting, Render for backend.</li>
+    </ul>
+  </section>
+
+  <!-- 17 Testing & Quality -->
+  <section class="slide" id="slide17">
+    <div class="kicker">Testing & Quality</div>
+    <h2>Testing & Quality Assurance</h2>
+    <ul class="bullets">
+      <li>Unit tests for API routes (Jest + SuperTest).</li>
+      <li>Component tests with React Testing Library.</li>
+      <li>End-to-end Cypress tests for login, scan, approve flows.</li>
+      <li>Linting with ESLint + Prettier — npm run lint must pass.</li>
+      <li>CI pipeline runs lint, test and build on every push.</li>
+    </ul>
+  </section>
+
+  <!-- 18 Performance -->
+  <section class="slide" id="slide18">
+    <div class="kicker">Performance & Scalability</div>
+    <h2>Performance & Scalability</h2>
+    <ul class="bullets">
+      <li>Serverless functions for API routes — auto-scale with traffic.</li>
+      <li>Supabase handles database connections and pooling.</li>
+      <li>Frontend assets cached via Vite’s build process.</li>
+      <li>Responsive design works on mobile, tablet and desktop.</li>
+    </ul>
+  </section>
+
+  <!-- 19 Future -->
+  <section class="slide" id="slide19">
+    <div class="kicker">Future Enhancements</div>
+    <h2>Possible Future Enhancements</h2>
+    <ul class="bullets">
+      <li>Push notifications for pending approvals.</li>
+      <li>Analytics dashboard for attendance trends.</li>
+      <li>Multi-language support for international campuses.</li>
+      <li>Integration with existing LMS or SIS systems.</li>
+    </ul>
+  </section>
+
+  <!-- 20 Thank you -->
+  <section class="slide dark" id="slide20">
+    <div class="kicker">Thank You!</div>
+    <h2>Scanly</h2>
+    <p style="font-size:24px;margin-top:24px;">Questions? Contact the development team.</p>
+    <div style="margin-top:40px;font-size:18px;opacity:.9;">
+      Repo: github.com/Inogarciaa/qrattendance<br>
+      Dashboard: qrattendance-one.vercel.app
+    </div>
+  </section>
+
+</div>
+
+<div class="counter" id="counter">1 / 20</div>
+<div class="nav">
+  <button onclick="go(-1)">‹</button>
+  <button onclick="go(1)">›</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  let idx = 0;
+
+  function show(i) {
+    slides.forEach(s => s.classList.remove('active'));
+    idx = (i + slides.length) % slides.length;
+    slides[idx].classList.add('active');
+    document.getElementById('counter').textContent = (idx + 1) + ' / ' + slides.length;
+  }
+
+  function go(d) { show(idx + d); }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') go(1);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'Enter') go(-1);
+  });
+</script>
+</body>
+</html>

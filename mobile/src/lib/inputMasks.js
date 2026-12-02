@@ -4,18 +4,19 @@ function digitsOnly(value, max) {
   return String(value ?? "").replace(/\D/g, "").slice(0, max);
 }
 
-/** Keeps a school ID in the 2023-0142 shape while the person types. */
+/** Keeps a school ID in the 18-2469-353 shape while the person types. */
 export function maskSchoolId(value) {
-  const digits = digitsOnly(value, 8);
-  if (digits.length <= 4) return digits;
-  return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  const digits = digitsOnly(value, 9);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}-${digits.slice(2, 6)}-${digits.slice(6)}`;
 }
 
-/** Mirrors the API's rule: 8 digits, shown as 2023-0142. */
+/** Mirrors the API's rule: 9 digits, shown as 18-2469-353. */
 export function schoolIdError(value) {
   const text = String(value ?? "").trim();
   if (!text) return "Enter your school ID.";
-  if (!/^\d{4}-\d{4}$/.test(text)) return "School ID must be 8 digits, like 2023-0142.";
+  if (!/^\d{2}-\d{4}-\d{3}$/.test(text)) return "School ID must be 9 digits, like 18-2469-353.";
   return "";
 }
 

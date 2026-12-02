@@ -36,11 +36,11 @@ function accountState(profile) {
   return "ready";
 }
 
-/** "20230142" and "2023-0142" both become "2023-0142". Anything else is rejected. */
+/** "18-2469-353" becomes "18-2469-353"; plain digits are normalized to that shape. Anything else is rejected. */
 function normalizeSchoolId(value) {
   const compact = String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const match = compact.match(/^(\d{4})(\d{4})$/);
-  return match ? `${match[1]}-${match[2]}` : null;
+  const match = compact.match(/^(\d{2})(\d{4})(\d{3})$/);
+  return match ? `${match[1]}-${match[2]}-${match[3]}` : null;
 }
 
 function parseBirthdate(value) {
@@ -335,7 +335,7 @@ router.post("/onboarding", requireAccount, async (req, res) => {
 
   const schoolId = normalizeSchoolId(body.school_id);
   if (!schoolId) {
-    return res.status(400).json({ error: "Use a school ID in the form 2023-0142" });
+    return res.status(400).json({ error: "Use a school ID in the form 18-2469-353" });
   }
 
   const fullName = String(body.full_name || "").trim();
